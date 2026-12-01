@@ -14,7 +14,7 @@ from __future__ import annotations
 from collections import Counter
 
 SCHEMA_VERSION = 1
-UPDATED_AT = '2026-11-18'
+UPDATED_AT = '2026-12-01'
 
 STATUS_LABELS = {
     'live': '已上线',
@@ -137,8 +137,8 @@ LAYERS = [
             {'id': 'tradesync', 'name': 'TradeSync', 'status': 'live', 'service': 'tradesync',
              'desc': '下单网关 / 账号路由', 'caps': ['Binance/Bybit/OKX/Bitget']},
             {'id': 'autodca', 'name': 'AutoDCA', 'status': 'live', 'service': 'autodca',
-             'desc': 'AHR999 抄底定投实盘（AHR999<0.45 每日检查，按 UM 账户 BTC 余额的 2%/次加仓；目标每日动态读取）',
-             'caps': ['AHR999 条件定投', '动态目标', '旧计划停用']},
+             'desc': 'AHR999 抄底定投实盘（AHR999<0.45 且 BTC 价格<60,000，每日 20:00(北京) 检查，按剩余目标 2%/次加仓；固定目标上限 0.5 BTC，83,430 全仓止盈）',
+             'caps': ['AHR999 条件定投', '固定目标 0.5 BTC', 'BTC<60,000 价格闸门', '每日 20:00 检查', '83,430 全仓止盈']},
             {'id': 'web', 'name': 'Web 面板', 'status': 'live', 'service': 'web',
              'desc': '本页所在：交易/帖子/盈亏/系统骨架/博客；头部 AHR999 + F&G 恐惧贪婪指数 + 200MA 牛熊分界线；策略健康 long/short 合并对照；摸顶摸底模块展示 AHR999 定投仓位；现货/摸底数据分文件（spot_trades / bottom_top_trades）；仓位健康卡片（保证金监控只读投影）',
              'caps': ['登录门禁', 'AHR999 估值', 'F&G 恐惧贪婪指数', '200MA 牛熊线', '摸顶摸底盈亏', 'AHR999 定投仓位', '现货/摸底数据分文件', '仓位健康卡片']},
