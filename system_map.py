@@ -14,7 +14,7 @@ from __future__ import annotations
 from collections import Counter
 
 SCHEMA_VERSION = 1
-UPDATED_AT = '2026-12-05'
+UPDATED_AT = '2026-12-08'
 
 STATUS_LABELS = {
     'live': '已上线',
@@ -132,8 +132,8 @@ LAYERS = [
             {'id': 'bstrategy', 'name': 'BStrategy', 'status': 'live', 'service': 'bstrategy',
              'desc': '4H 多策略（策略模块 · 实盘）', 'caps': ['止损闭环', '仓位对齐']},
             {'id': 'gridbot', 'name': 'GridBot（网格策略）', 'status': 'live',
-             'desc': 'BTCUSDC 只做多网格（500 间距 / 5 层）；看板「网格策略」区块只读展示（10s 轮询，含已套利盈利）',
-             'caps': ['单活跃买单', '止盈后回收档位', '已实现利润台账', 'systemd 守护']},
+             'desc': 'BTCUSDC 只做多几何网格（0.5%/档，150 档；max 0.324 BTC）；价格下限闸门关闭（price_gate_enabled=false），上限启动/暂停带保留；看板「网格策略」只读展示（10s 轮询，含已套利盈利）',
+             'caps': ['单活跃买单', '止盈后回收档位', '已实现利润台账', '无下限价格闸门', 'systemd 守护']},
             {'id': 'tradesync', 'name': 'TradeSync', 'status': 'live', 'service': 'tradesync',
              'desc': '下单网关 / 账号路由', 'caps': ['Binance/Bybit/OKX/Bitget']},
             {'id': 'autodca', 'name': 'AutoDCA', 'status': 'paused', 'service': 'autodca',
