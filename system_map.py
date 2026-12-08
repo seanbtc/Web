@@ -14,7 +14,7 @@ from __future__ import annotations
 from collections import Counter
 
 SCHEMA_VERSION = 1
-UPDATED_AT = '2026-12-08'
+UPDATED_AT = '2026-12-09'
 
 STATUS_LABELS = {
     'live': '已上线',
@@ -122,6 +122,10 @@ LAYERS = [
              'module': 'research/trial_registry.py',
              'desc': '累计 N（DSR）/OOS 使用留痕；版本冻结与实盘对账（version_ledger.py）',
              'caps': ['B2-2/B4 反哺']},
+            {'id': 'alpha_onchain', 'name': 'Alpha v2 链上研究', 'status': 'research',
+             'module': 'research/alpha_onchain/cli.py',
+             'desc': 'BGeometrics+CoinMetrics → 链上分数/regime/Goldilocks/三线 v2 回测；不接 live',
+             'caps': ['日频 PIT+1D', 'H-OC1/2/3', '三线 v2 报告']},
         ],
     },
     {
@@ -160,7 +164,7 @@ LAYERS = [
             {'id': 'alphaengine', 'name': 'AlphaEngine', 'status': 'live', 'service': 'alphaengine',
              'desc': '0–1 市场估值评估（AI 直接输出，0=极度低估 1=极度高估）+ 知识库；无仓位/无发单',
              'caps': ['0–1 估值', '四档口径（极度/轻度 低估·高估）', '反馈闭环（命题/成绩单）',
-                      '估值历史/预测审计']},
+                      '估值历史/预测审计', '链上定量上下文（可选，默认关闭）']},
             {'id': 'aiservice', 'name': 'AIService', 'status': 'live', 'service': 'aiservice',
              'desc': '统一 AI 网关（模型/Key/用量集中）', 'caps': ['Key 轮换', '用量日志']},
             {'id': 'kb', 'name': 'KnowledgeBase + kbbot', 'status': 'live', 'service': 'kbbot',
