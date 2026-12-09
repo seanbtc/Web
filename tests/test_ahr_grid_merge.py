@@ -97,3 +97,18 @@ def test_get_all_data_merges_without_mutating_source(monkeypatch):
         assert source['bottom']['ahr999']['position_quantity'] == 0.237
     finally:
         web.data_storage.bottom_top_data = previous
+
+
+def test_merge_uses_ahr_avg_when_summary_already_merged(monkeypatch):
+    ahr = {'position_quantity': 0.411, 'position_avg_price': 72422.03637469586,
+           'execution_mode_text': '实盘运行'}
+    position = {'position_quantity': 0.411, 'position_avg_price': 56765.63928846,
+                'mark_price': 47478.1, 'unrealized_pnl': -3817.18,
+                'updated_at': '2026-12-09 20:00:00'}
+    monkeypatch.setattr(web, 'load_um_btcusdc_position', lambda: position)
+    monkeypatch.setattr(web, 'load_grid_historical_cost', lambda: {
+        'quantity': 0.174, 'avg_price': 72599.7620689655, 'realized_pnl': 221.4134})
+    merged = web.merge_ahr_grid_position(ahr)
+    assert merged['position_avg_price'] == pytest.approx(72422.03637469586)
+    assert merged['unrealized_pnl'] == pytest.approx((47478.1 - 72422.03637469586) * 0.411, abs=1e-4)
+    assert merged['execution_mode_text'] == '实盘运行'

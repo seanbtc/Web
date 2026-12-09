@@ -4229,7 +4229,7 @@ def merge_ahr_grid_position(ahr):
         'mark_price': mark,
         'position_status': '持有',
         'status': '持有',
-        'execution_mode_text': 'AHR999 已暂停',
+        'execution_mode_text': str(ahr.get('execution_mode_text') or '实盘运行'),
         'source': 'exchange',
         'updated_at': position.get('updated_at') or time.strftime('%Y-%m-%d %H:%M:%S'),
     })
@@ -4238,9 +4238,13 @@ def merge_ahr_grid_position(ahr):
     grid = load_grid_historical_cost()
     grid_qty = max(0.0, total_qty - ahr_qty)
     grid_cost_qty = min(grid_qty, _position_float(grid.get('quantity'))) if grid else 0.0
-    if grid and grid_cost_qty > 0 and ahr_qty > 0 and ahr_avg > 0:
-        base_qty = ahr_qty + grid_cost_qty
-        avg_price = (ahr_qty * ahr_avg + grid_cost_qty * _position_float(grid.get('avg_price'))) / base_qty
+    if ahr_avg > 0:
+        if grid and grid_cost_qty > 0:
+            base_qty = ahr_qty + grid_cost_qty
+            avg_price = (ahr_qty * ahr_avg + grid_cost_qty * _position_float(grid.get('avg_price'))) / base_qty
+        else:
+            # AHR 摘要已包含合并后的数量（如重启后 executed=0.411），直接用其历史均价
+            avg_price = ahr_avg
     else:
         avg_price = _position_float(position.get('position_avg_price'))
     merged['position_avg_price'] = avg_price
