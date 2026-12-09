@@ -59,7 +59,11 @@ REPORT = {
              'unrealized_pnl': -973.85, 'leverage': 5.0},
         ],
     },
-    'risk': {'level': 'watch', 'reasons': ['F&G=10 极度恐慌'], 'price_levels_hit': []},
+    'risk': {'level': 'watch', 'drawdown_level': 'watch',
+             'reasons': ['F&G=10 极度恐慌', '权益回撤 9.1% ≥ 8%'],
+             'solvency_reasons': ['F&G=10 极度恐慌'],
+             'drawdown_reasons': ['权益回撤 9.1% ≥ 8%'],
+             'price_levels_hit': []},
     'stress': [
         {'price': 64780.1, 'is_current': True, 'equity': 70928.0,
          'margin_ratio_pct': 0.16, 'liquidation_distance_pct': 71.2,
@@ -146,10 +150,12 @@ def test_load_margin_state_projects_report(tmp_path, monkeypatch):
     assert [item['name'] for item in view['attribution']] == ['spot', 'ahr999']
     assert view['sentiment']['throttle']['factor'] == pytest.approx(0.5)
     assert view['trend']['beta_change'] == pytest.approx(0.2)
-    assert view['reasons'] == ['F&G=10 极度恐慌']
+    assert 'F&G=10 极度恐慌' in view['reasons']
     assert view['recommendations']
     assert view['drawdown']['drawdown_pct'] == pytest.approx(9.06)
     assert view['drawdown']['daily_pnl_pct'] == pytest.approx(-1.18)
+    assert view['drawdown_level'] == 'watch'
+    assert view['drawdown_label'] == '关注'
     assert view['clusters']['net_beta'] == pytest.approx(1.3115)
     assert view['beta_breakdown'][0]['name'] == 'spot'
     assert view['attribution'][1]['used_pct'] == pytest.approx(36.67, abs=0.01)

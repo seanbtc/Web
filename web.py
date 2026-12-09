@@ -3811,6 +3811,7 @@ try:
 except ValueError:
     MARGIN_STALE_SECONDS = 300.0
 MARGIN_STATUS_LABELS = {'ok': '正常', 'watch': '关注', 'danger': '危险', 'critical': '危急'}
+MARGIN_DRAWDOWN_LABELS = {'ok': '正常', 'watch': '关注', 'danger': '危险', 'critical': '危险'}
 
 
 def _margin_age_seconds(value):
@@ -3853,7 +3854,8 @@ def load_margin_state():
         'trend': {}, 'var': None, 'episodes': [], 'recommendations': [], 'reasons': [],
         'btc_collateral': None, 'net_btc_delta': None,
         'maintenance_margin_account': None, 'maintenance_margin_tiered': None,
-        'drawdown': {}, 'clusters': {}, 'beta_breakdown': [],
+        'drawdown': {}, 'drawdown_level': 'unknown', 'drawdown_label': '—',
+        'clusters': {}, 'beta_breakdown': [],
     }
     try:
         with open(MARGIN_STATE_FILE, 'r', encoding='utf-8') as handle:
@@ -3882,6 +3884,8 @@ def load_margin_state():
     status_label = MARGIN_STATUS_LABELS.get(level, level)
     if stale:
         status_label = f'{status_label}（数据过期）'
+    drawdown_level = str(risk.get('drawdown_level') or 'unknown')
+    drawdown_label = MARGIN_DRAWDOWN_LABELS.get(drawdown_level, drawdown_level)
 
     positions = []
     for row in metrics.get('positions') or []:
@@ -4035,6 +4039,8 @@ def load_margin_state():
         'btc_collateral': _margin_num(metrics.get('btc_collateral')),
         'net_btc_delta': _margin_num(metrics.get('net_btc_delta')),
         'drawdown': drawdown,
+        'drawdown_level': drawdown_level,
+        'drawdown_label': drawdown_label,
         'clusters': clusters,
         'beta_breakdown': beta_breakdown,
     }

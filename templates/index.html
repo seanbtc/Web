@@ -3106,16 +3106,15 @@
                 return ['#38bdf8', '#22d3ee', '#2dd4bf', '#a78bfa', '#f59e0b', '#ef4444'][index % 6];
             }
             function rcRiskScore(m) {
+                // 风险分只反映爆仓/保证金维度；回撤单独展示，不再把 30% 回撤算成 100 分。
                 const beta = Number(m.equity_beta || 0);
-                const dd = Number((m.drawdown || {}).drawdown_pct || 0);
                 const margin = Number(m.margin_ratio_pct || 0);
                 const liq = m.liquidation_distance_pct;
                 const betaScore = Math.min(100, beta / 2.5 * 100);
-                const ddScore = Math.min(100, dd / 20 * 100);
                 const marginScore = Math.min(100, margin / 3 * 100);
                 const liqScore = rcHasValue(liq)
                     ? Math.max(0, Math.min(100, (50 - Number(liq)) / 50 * 100)) : 0;
-                return Math.round(Math.max(betaScore, ddScore, marginScore, liqScore));
+                return Math.round(Math.max(betaScore, marginScore, liqScore));
             }
             function renderRcGauge(score) {
                 if (typeof Chart === 'undefined') return;
@@ -3303,6 +3302,8 @@
                     ageEl.textContent = '数据 ' + age + (stamp ? ' · ' + stamp : '');
                 }
                 const dd = m.drawdown || {};
+                const ddLevel = m.drawdown_level || 'ok';
+                const ddLabel = m.drawdown_label || ({ok: '正常', watch: '关注', danger: '危险'}[ddLevel] || ddLevel);
                 const cluster = m.clusters || {};
                 const netBeta = rcHasValue(cluster.net_beta) ? cluster.net_beta : m.equity_beta;
                 const parts = [];
@@ -3312,7 +3313,7 @@
                         + ' / 空 ' + fmt(cluster.btc_short_beta, 2) + '）');
                 }
                 if (rcHasValue(m.liquidation_distance_pct)) parts.push('距爆仓 ' + fmt(m.liquidation_distance_pct, 1) + '%');
-                if (rcHasValue(dd.drawdown_pct)) parts.push('回撤 ' + fmt(dd.drawdown_pct, 1) + '%');
+                if (rcHasValue(dd.drawdown_pct)) parts.push('回撤 ' + fmt(dd.drawdown_pct, 1) + '%（' + ddLabel + '）');
                 if (rcHasValue(dd.daily_pnl_pct)) parts.push('日 ' + rcSignedPct(dd.daily_pnl_pct));
                 if ((m.reasons || []).length) parts.push('触发 ' + m.reasons.length + ' 项');
                 setText('rc-summary', parts.join('  ·  ') || '—');
@@ -3328,10 +3329,10 @@
                 rcSetValue('rc-drawdown', rcHasValue(dd.drawdown_pct)
                     ? (dd.drawdown_pct > 0 ? '-' : '') + fmt(dd.drawdown_pct, 1) + '%' : '—',
                     rcHasValue(dd.drawdown_pct)
-                        ? (dd.drawdown_pct >= 15 ? 'rc-value-danger'
-                            : (dd.drawdown_pct >= 8 ? 'rc-value-warn' : 'rc-value-ok'))
+                        ? (ddLevel === 'danger' ? 'rc-value-danger'
+                            : (ddLevel === 'watch' ? 'rc-value-warn' : 'rc-value-ok'))
                         : '');
-                setText('rc-drawdown-sub', '峰值 ' + price(dd.equity_peak));
+                setText('rc-drawdown-sub', '回撤预警 ' + ddLabel + ' · 峰值 ' + price(dd.equity_peak));
                 rcSetValue('rc-margin', rcHasValue(m.margin_ratio_pct)
                     ? fmt(m.margin_ratio_pct, 2) + '%' : '—',
                     rcHasValue(m.margin_ratio_pct)
@@ -3355,7 +3356,11 @@
                         ? 'rc-chip rc-chip-danger' : (m.level === 'watch' ? 'rc-chip rc-chip-warn' : 'rc-chip');
                     reasonsEl.innerHTML = reasons.length
                         ? reasons.map(function (item) {
-                            return '<span class="' + chipClass + '">' + esc(item) + '</span>';
+                            const isDrawdown = item.indexOf('回撤') >= 0 || item.indexOf('日亏损') >= 0;
+                            const cls = isDrawdown
+                                ? (ddLevel === 'danger' ? 'rc-chip rc-chip-danger' : 'rc-chip rc-chip-warn')
+                                : chipClass;
+                            return '<span class="' + cls + '">' + esc(item) + '</span>';
                         }).join('')
                         : '<span class="rc-chip">全部指标在阈值内</span>';
                 }
