@@ -47,15 +47,11 @@ def test_merge_ahr_grid_position_uses_exchange_values(monkeypatch):
 
     assert merged['symbol'] == 'BTCUSDC'
     assert merged['position_quantity'] == 0.411
-    assert merged['position_avg_price'] == 56765.63928846
-    assert merged['unrealized_pnl'] == -3817.17864755
-    assert merged['ahr_quantity'] == 0.237
-    assert merged['grid_quantity'] == 0.174
-    assert 'AHR 0.2370 + 网格 0.1740 = 0.4110 BTC' in merged['breakdown']
-    assert merged['status'] == '合并持有'
-    assert merged['historical_avg_price'] == pytest.approx(72422.03637469586)
-    assert merged['historical_unrealized_pnl'] == pytest.approx(-10251.95785, abs=1e-4)
-    assert merged['grid_realized_pnl'] == pytest.approx(221.4134)
+    assert merged['position_avg_price'] == pytest.approx(72422.03637469586)
+    assert merged['unrealized_pnl'] == pytest.approx(-10251.95785, abs=1e-4)
+    assert merged['status'] == '持有'
+    assert 'breakdown' not in merged
+    assert 'grid_quantity' not in merged
 
 
 def test_merge_ahr_grid_position_fail_open(monkeypatch):
@@ -72,7 +68,7 @@ def test_template_has_no_grid_module(client):
     assert '网格策略</h3>' not in html
     # 合并统计仍保留
     assert 'bottom-ahr999-block' in html
-    assert 'AHR999 + 网格合并仓位' in html
+    assert 'AHR999 定投仓位' in html
 
 
 def test_grid_api_removed(client):

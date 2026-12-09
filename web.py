@@ -4084,46 +4084,46 @@ def load_grid_historical_cost():
 
 
 def merge_ahr_grid_position(ahr):
-    """把交易所 BTCUSDC 合并仓位叠加到 AHR999 摘要（只读视图，不写回文件）。"""
+    """把 BTCUSDC 实际仓位按历史成本折成单一 AHR999 持仓（只读视图，不写回文件）。
+
+    用户口径：网格库存当作一次按网格均价/数量的加仓，与 AHR 合并；
+    Web 只展示一个 AHR999 持仓，均价/浮亏均按历史成本口径计算。
+    """
     if not isinstance(ahr, dict):
         return ahr
     position = load_um_btcusdc_position()
     if not position:
         return ahr
     ahr_qty = max(0.0, _position_float(ahr.get('position_quantity')))
-    total_qty = max(0.0, _position_float(position.get('position_quantity')))
-    grid_qty = max(0.0, total_qty - ahr_qty)
-    merged = dict(ahr)
     ahr_avg = _position_float(ahr.get('position_avg_price'))
+    total_qty = max(0.0, _position_float(position.get('position_quantity')))
     mark = _position_float(position.get('mark_price'))
+    merged = dict(ahr)
     merged.update({
         'symbol': 'BTCUSDC',
         'position_symbol': 'BTCUSDC',
         'position_side': 'long',
         'position_quantity': total_qty,
-        'position_avg_price': _position_float(position.get('position_avg_price')),
         'mark_price': mark,
-        'unrealized_pnl': _position_float(position.get('unrealized_pnl')),
-        'position_status': '合并持有',
-        'status': '合并持有',
-        'execution_mode_text': 'AHR999 已暂停 · 网格已停用',
+        'position_status': '持有',
+        'status': '持有',
+        'execution_mode_text': 'AHR999 已暂停',
         'source': 'exchange',
         'updated_at': position.get('updated_at') or time.strftime('%Y-%m-%d %H:%M:%S'),
-        'ahr_quantity': round(ahr_qty, 8),
-        'grid_quantity': round(grid_qty, 8),
-        'breakdown': f'AHR {ahr_qty:.4f} + 网格 {grid_qty:.4f} = {total_qty:.4f} BTC',
     })
-    grid = load_grid_historical_cost()
-    if grid and total_qty > 0 and ahr_avg > 0 and grid.get('avg_price'):
-        grid_cost_qty = min(grid_qty, _position_float(grid.get('quantity')))
-        base_qty = ahr_qty + grid_cost_qty
-        if base_qty > 0:
-            historical_avg = (ahr_qty * ahr_avg + grid_cost_qty * _position_float(grid.get('avg_price'))) / base_qty
-            merged['historical_avg_price'] = historical_avg
-            merged['historical_unrealized_pnl'] = (mark - historical_avg) * total_qty if mark else None
-            merged['grid_realized_pnl'] = grid.get('realized_pnl')
-    return merged
 
+    # 历史成本：AHR 原均价 + 网格库存按自身均价并入（不再展示“网格/合并”字样）
+    grid = load_grid_historical_cost()
+    grid_qty = max(0.0, total_qty - ahr_qty)
+    grid_cost_qty = min(grid_qty, _position_float(grid.get('quantity'))) if grid else 0.0
+    if grid and grid_cost_qty > 0 and ahr_qty > 0 and ahr_avg > 0:
+        base_qty = ahr_qty + grid_cost_qty
+        avg_price = (ahr_qty * ahr_avg + grid_cost_qty * _position_float(grid.get('avg_price'))) / base_qty
+    else:
+        avg_price = _position_float(position.get('position_avg_price'))
+    merged['position_avg_price'] = avg_price
+    merged['unrealized_pnl'] = (mark - avg_price) * total_qty if mark and avg_price else None
+    return merged
 
 _HEALTH_STATUS_RANK = {'ok': 0, 'observe': 1, 'disabled': 1, 'yellow': 2, 'red': 3}
 
