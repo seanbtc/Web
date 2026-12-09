@@ -2676,7 +2676,7 @@
                         <h4 class="text-lg font-semibold text-dark">摸顶策略持仓</h4>
                         <span class="px-2 py-0.5 rounded-full text-xs font-semibold bg-gray-100 text-gray-600" id="top-position-side">空仓</span>
                     </div>
-                    <div class="grid grid-cols-3 gap-3">
+                    <div class="grid grid-cols-3 gap-3" id="top-position-stats">
                         <div class="bg-gray-50 rounded-lg p-3 dashboard-stat-card">
                             <div class="text-xs text-gray-500 mb-1 dashboard-metric-label">摸顶仓位数量</div>
                             <div class="text-md font-bold text-dark dashboard-metric-value" id="top-quantity"></div>
@@ -4522,6 +4522,8 @@
             const sideEl = document.getElementById('top-position-side');
             const positionQty = Math.abs(Number(topData.position_quantity) || 0);
             const direction = resolvePositionDirection(topData);
+            const topStatsEl = document.getElementById('top-position-stats');
+            if (topStatsEl) topStatsEl.style.display = positionQty > 0 ? '' : 'none';
             if (sideEl) {
                 let label = '空仓';
                 let classes = 'bg-gray-100 text-gray-600';
