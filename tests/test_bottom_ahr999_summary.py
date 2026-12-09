@@ -165,22 +165,21 @@ def test_update_top_writes_bottom_top_top(client, isolated_data_dir):
     assert not (isolated_data_dir / 'spot_trades.json').exists()
 
 
-def test_template_places_ahr999_block_in_top_module(client):
+def test_template_uses_unified_current_position(client):
     html = client.get('/').get_data(as_text=True)
     top_start = html.index('id="top-section"')
     bottom_start = html.index('id="bottom-section"')
-    legacy_start = html.index('id="top-bottom-section"')
     top_slice = html[top_start:bottom_start]
-    bottom_slice = html[bottom_start:legacy_start]
 
-    assert '摸底策略 · AHR999 定投仓位' in top_slice
-    assert 'bottom-ahr999-block' in top_slice
-    for marker in (
-        'bottom-ahr999-quantity', 'bottom-ahr999-avg-price',
-        'bottom-ahr999-float-profit', 'bottom-ahr999-status', 'bottom-ahr999-detail',
-    ):
-        assert marker in top_slice
-    assert 'bottom-ahr999-block' not in bottom_slice
+    assert 'id="top-position-stats"' in top_slice
+    assert 'id="top-quantity"' in top_slice
+    assert 'id="top-avg-price"' in top_slice
+    assert 'id="top-mark-price"' in top_slice
+    assert 'id="top-float-profit"' in top_slice
+    assert 'bottom-ahr999-block' not in html
+    assert 'id="grid-section"' not in html
+    # AHR 数据仍在 bottom.ahr999，由统一持仓逻辑读取
+    assert 'const ahr999 = bottomData.ahr999 || {};' in html
 
 
 def test_template_uses_spot_and_bottom_top_data_keys(client):
@@ -191,5 +190,4 @@ def test_template_uses_spot_and_bottom_top_data_keys(client):
     assert '(bottomData.trade_records || []).filter(isAhr999Record)' in html
     assert "setupStatusClick(bottomStatusEl, 'spot')" in html
     assert 'latestSpotData' in html
-    assert 'latestBottomData' in html
     assert 'function isAhr999Record' in html

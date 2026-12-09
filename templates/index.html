@@ -2654,10 +2654,9 @@
                     <h3 class="text-sm font-semibold text-dark">摸顶摸底策略</h3>
                 </div>
                 <div class="flex items-center mb-2">
-                    <span class="text-xs font-medium text-gray-500 mr-2">摸顶状态:</span>
+                    <span class="text-xs font-medium text-gray-500 mr-2">当前策略:</span>
                     <span class="px-2 py-1 rounded-full text-xs font-semibold" id="top-status">空仓</span>
                 </div>
-                <p class="text-xs text-gray-500">摸顶与 AHR999 定投是两个独立策略：上方为摸顶持仓，下方为 AHR999 定投持仓，不合并。</p>
             </div>
 
             <div class="grid grid-cols-1 md:grid-cols-4 gap-6 mb-6">
@@ -2673,51 +2672,29 @@
 
                 <div class="bg-white rounded-xl shadow-md p-6 md:col-span-3">
                     <div class="flex items-center justify-between mb-3">
-                        <h4 class="text-lg font-semibold text-dark">摸顶策略持仓</h4>
+                        <h4 class="text-lg font-semibold text-dark">当前持仓</h4>
                         <span class="px-2 py-0.5 rounded-full text-xs font-semibold bg-gray-100 text-gray-600" id="top-position-side">空仓</span>
                     </div>
-                    <div class="grid grid-cols-3 gap-3" id="top-position-stats">
+                    <div class="grid grid-cols-2 md:grid-cols-4 gap-3" id="top-position-stats">
                         <div class="bg-gray-50 rounded-lg p-3 dashboard-stat-card">
-                            <div class="text-xs text-gray-500 mb-1 dashboard-metric-label">摸顶仓位数量</div>
+                            <div class="text-xs text-gray-500 mb-1 dashboard-metric-label">仓位数量</div>
                             <div class="text-md font-bold text-dark dashboard-metric-value" id="top-quantity"></div>
                         </div>
                         <div class="bg-gray-50 rounded-lg p-3 dashboard-stat-card">
-                            <div class="text-xs text-gray-500 mb-1 dashboard-metric-label">摸顶仓位均价</div>
+                            <div class="text-xs text-gray-500 mb-1 dashboard-metric-label">持仓均价</div>
                             <div class="text-md font-bold text-dark dashboard-metric-value" id="top-avg-price">$</div>
                         </div>
                         <div class="bg-gray-50 rounded-lg p-3 dashboard-stat-card">
-                            <div class="text-xs text-gray-500 mb-1 dashboard-metric-label">摸顶浮盈</div>
+                            <div class="text-xs text-gray-500 mb-1 dashboard-metric-label">现价</div>
+                            <div class="text-md font-bold text-dark dashboard-metric-value" id="top-mark-price">$</div>
+                        </div>
+                        <div class="bg-gray-50 rounded-lg p-3 dashboard-stat-card">
+                            <div class="text-xs text-gray-500 mb-1 dashboard-metric-label">浮动盈亏</div>
                             <div class="text-md font-bold dashboard-metric-value" id="top-float-profit">$0.00</div>
                         </div>
                     </div>
                     
                 </div>
-            </div>
-
-            <div class="mt-3 rounded-lg p-3 dashboard-stat-card" id="bottom-ahr999-block" style="display: none; background-color: #fffbeb; border: 1px solid #fde68a;">
-                <div class="flex items-center justify-between mb-2">
-                    <div class="text-xs font-semibold text-dark">摸底策略 · AHR999 定投仓位 <span class="text-gray-500 font-normal">BTCUSDC 合约</span></div>
-                    <span class="px-2 py-0.5 rounded-full text-xs font-semibold" id="bottom-ahr999-status" style="background-color: #fef3c7; color: #92400e;">-</span>
-                </div>
-                <div class="grid grid-cols-2 md:grid-cols-4 gap-3">
-                    <div class="bg-gray-50 rounded-lg p-2">
-                        <div class="text-xs text-gray-500 mb-1">持仓数量</div>
-                        <div class="text-md font-bold text-dark" id="bottom-ahr999-quantity"></div>
-                    </div>
-                    <div class="bg-gray-50 rounded-lg p-2">
-                        <div class="text-xs text-gray-500 mb-1">持仓均价</div>
-                        <div class="text-md font-bold text-dark" id="bottom-ahr999-avg-price">$</div>
-                    </div>
-                    <div class="bg-gray-50 rounded-lg p-2">
-                        <div class="text-xs text-gray-500 mb-1">现价</div>
-                        <div class="text-md font-bold text-dark" id="bottom-ahr999-mark-price">$</div>
-                    </div>
-                    <div class="bg-gray-50 rounded-lg p-2">
-                        <div class="text-xs text-gray-500 mb-1">浮动盈亏</div>
-                        <div class="text-md font-bold" id="bottom-ahr999-float-profit">$0.00</div>
-                    </div>
-                </div>
-                <div class="text-xs text-gray-500 mt-2" id="bottom-ahr999-detail"></div>
             </div>
 
             <div class="bg-white rounded-xl shadow-md p-6 flex-1 min-h-0 record-card">
@@ -2779,15 +2756,15 @@
                     <h4 class="text-lg font-semibold text-dark mb-3">当前持仓</h4>
                     <div class="grid grid-cols-3 gap-3">
                         <div class="bg-gray-50 rounded-lg p-3 dashboard-stat-card">
-                            <div class="text-xs text-gray-500 mb-1 dashboard-metric-label">摸顶仓位数量</div>
+                            <div class="text-xs text-gray-500 mb-1 dashboard-metric-label">仓位数量</div>
                             <div class="text-md font-bold text-dark dashboard-metric-value" id="bottom-quantity"></div>
                         </div>
                         <div class="bg-gray-50 rounded-lg p-3 dashboard-stat-card">
-                            <div class="text-xs text-gray-500 mb-1 dashboard-metric-label">摸顶仓位均价</div>
+                            <div class="text-xs text-gray-500 mb-1 dashboard-metric-label">仓位均价</div>
                             <div class="text-md font-bold text-dark dashboard-metric-value" id="bottom-avg-price">$</div>
                         </div>
                         <div class="bg-gray-50 rounded-lg p-3 dashboard-stat-card">
-                            <div class="text-xs text-gray-500 mb-1 dashboard-metric-label">摸顶浮盈</div>
+                            <div class="text-xs text-gray-500 mb-1 dashboard-metric-label">浮盈</div>
                             <div class="text-md font-bold dashboard-metric-value" id="bottom-float-profit">$0.00</div>
                         </div>
                     </div>
@@ -2858,15 +2835,15 @@
                             <div class="text-md font-bold text-dark dashboard-metric-value" id="top-bottom-status-display">摸顶做空</div>
                         </div>
                         <div class="bg-gray-50 rounded-lg p-3 dashboard-stat-card">
-                            <div class="text-xs text-gray-500 mb-1 dashboard-metric-label">摸顶仓位数量</div>
+                            <div class="text-xs text-gray-500 mb-1 dashboard-metric-label">仓位数量</div>
                             <div class="text-md font-bold text-dark dashboard-metric-value" id="top-bottom-quantity"></div>
                         </div>
                         <div class="bg-gray-50 rounded-lg p-3 dashboard-stat-card">
-                            <div class="text-xs text-gray-500 mb-1 dashboard-metric-label">摸顶仓位均价</div>
+                            <div class="text-xs text-gray-500 mb-1 dashboard-metric-label">仓位均价</div>
                             <div class="text-md font-bold text-dark dashboard-metric-value" id="top-bottom-avg-price">$</div>
                         </div>
                         <div class="bg-gray-50 rounded-lg p-3 dashboard-stat-card">
-                            <div class="text-xs text-gray-500 mb-1 dashboard-metric-label">摸顶浮盈</div>
+                            <div class="text-xs text-gray-500 mb-1 dashboard-metric-label">浮盈</div>
                             <div class="text-md font-bold dashboard-metric-value" id="top-bottom-float-profit">$0.00</div>
                         </div>
                     </div>
@@ -2974,7 +2951,6 @@
         let _lastAssetCompositionFingerprint = '';
         let _lastAssetCompositionAt = 0;
         let latestTopPositionData = {};
-        let latestBottomData = {};
         let latestMarketData = {};
         let latestSpotData = {};
         const MAX_DISPLAY_RECORDS = 100;
@@ -4283,7 +4259,10 @@
             const floatElement = document.getElementById(elementId);
             if (!floatElement) return;
 
-            const floatingProfit = calculateFloatingProfit(positionData, defaultDirection);
+            const explicit = Number(positionData?.unrealized_pnl);
+            const hasExplicit = positionData && positionData.unrealized_pnl !== undefined
+                && positionData.unrealized_pnl !== null && Number.isFinite(explicit);
+            const floatingProfit = hasExplicit ? explicit : calculateFloatingProfit(positionData, defaultDirection);
             if (floatingProfit === null) {
                 if (floatElement.textContent !== '-') floatElement.textContent = '-';
                 const dashClass = 'text-md font-bold text-gray-500';
@@ -4300,7 +4279,6 @@
         function refreshTopBottomFloatingProfits() {
             updateFloatingProfit('top-float-profit', latestTopPositionData, '');
             updateFloatingProfit('bottom-float-profit', latestSpotData, 'long');
-            updateAhr999Position(latestBottomData);
             updateSpotAssetCard();
             updateTopAssetCard();
             updateAssetCompositionChart();
@@ -4493,37 +4471,48 @@
         
 
         
-        // 更新摸顶策略数据
+        // 更新摸顶/摸底策略数据（两者互斥：有摸顶显示摸顶，否则显示 AHR999）
         function updateTopData(data) {
             const topData = data.top || {};
             const bottomData = data.bottom || {};
-            // 摸底/AHR999 数据来自 bottom_top_trades.json 的 bottom 段；现货在 spot_trades.json
+            const ahr999 = bottomData.ahr999 || {};
             const ahr999Records = (bottomData.trade_records || []).filter(isAhr999Record);
             const records = (topData.trade_records || []).concat(ahr999Records);
-            latestTopPositionData = topData;
-            latestBottomData = bottomData;
 
-            // 更新状态徽章
+            const topQty = Math.abs(Number(topData.position_quantity) || 0);
+            const ahrQty = Math.abs(Number(ahr999.position_quantity) || 0);
+            const useAhr = topQty <= 0 && ahrQty > 0;
+            const active = useAhr ? ahr999 : topData;
+            const positionQty = useAhr ? ahrQty : topQty;
+            const direction = useAhr ? 'long' : resolvePositionDirection(topData);
+            latestTopPositionData = active;
+
+            // 当前策略：摸顶 / AHR999 定投 / 空仓（互斥，不做左右分栏）
             const topStatusEl = document.getElementById('top-status');
-            updateStatusBadge(topStatusEl, topData.status || '持仓');
-            setupStatusClick(topStatusEl, 'top');
+            if (topStatusEl) {
+                let label = '空仓';
+                let classes = 'bg-gray-100 text-gray-600';
+                if (useAhr) {
+                    label = 'AHR999 定投';
+                    classes = 'bg-amber-100 text-amber-700';
+                } else if (topQty > 0) {
+                    label = '摸顶';
+                    classes = 'bg-yellow-100 text-yellow-700';
+                }
+                topStatusEl.textContent = label;
+                topStatusEl.className = `px-2 py-1 rounded-full text-xs font-semibold ${classes}`;
+            }
 
             // 计算总收益（profit 缺失时按 mode/方向 + 开平仓价差回算）
             const totalProfit = records.reduce((sum, t) => sum + calculateRecordProfit(t), 0);
-
-            // 更新策略总盈亏
             const totalProfitEl = document.getElementById('top-total-profit');
             if (totalProfitEl) {
                 totalProfitEl.textContent = formatMoney(totalProfit);
                 totalProfitEl.className = 'text-lg font-bold ' + (totalProfit >= 0 ? 'text-green-600' : 'text-red-600');
             }
 
-            // 当前持仓方向标志：做多/做空/空仓
+            // 持仓方向/统计
             const sideEl = document.getElementById('top-position-side');
-            const positionQty = Math.abs(Number(topData.position_quantity) || 0);
-            const direction = resolvePositionDirection(topData);
-            const topStatsEl = document.getElementById('top-position-stats');
-            if (topStatsEl) topStatsEl.style.display = positionQty > 0 ? '' : 'none';
             if (sideEl) {
                 let label = '空仓';
                 let classes = 'bg-gray-100 text-gray-600';
@@ -4537,20 +4526,19 @@
                 sideEl.textContent = label;
                 sideEl.className = `px-2 py-0.5 rounded-full text-xs font-semibold ${classes}`;
             }
+            const statsEl = document.getElementById('top-position-stats');
+            if (statsEl) statsEl.style.display = positionQty > 0 ? '' : 'none';
 
-            // 更新当前持仓
             const quantityEl = document.getElementById('top-quantity');
-            if (quantityEl) {
-                quantityEl.textContent = formatQuantity(topData.position_quantity || 0) + ' BTC';
-            }
+            if (quantityEl) quantityEl.textContent = positionQty > 0 ? formatQuantity(positionQty) + ' BTC' : '0 BTC';
             const avgPriceEl = document.getElementById('top-avg-price');
-            if (avgPriceEl) {
-                avgPriceEl.textContent = formatMoney(parseFloat(topData.position_avg_price) || 0);
+            if (avgPriceEl) avgPriceEl.textContent = positionQty > 0 ? formatMoney(parseFloat(active.position_avg_price) || 0) : '$0.0';
+            const markPriceEl = document.getElementById('top-mark-price');
+            if (markPriceEl) {
+                const mark = Number(active.mark_price ?? latestMarketData?.btc_price);
+                markPriceEl.textContent = Number.isFinite(mark) && mark > 0 ? formatMoney(mark) : '—';
             }
-
-            // 浮盈按 position_side/position_status/最近未平仓记录自动识别做多/做空
-            updateFloatingProfit('top-float-profit', topData, '');
-            updateAhr999Position(bottomData);
+            updateFloatingProfit('top-float-profit', active, positionQty > 0 ? direction : '');
 
             // 渲染表格
             renderTopBottomTable('top-tbody', records);
@@ -4588,46 +4576,6 @@
             updateFloatingProfit('bottom-float-profit', spotData, 'long');
 
             renderTopBottomTable('bottom-tbody', records);
-        }
-
-        // 摸底策略 · AHR999 定投仓位（挂在「摸顶摸底策略」模块的当前持仓卡内；
-        // 数据仍在 bottom_data['ahr999']，不并入手工维护的现货持仓）
-        function updateAhr999Position(bottomData) {
-            const block = document.getElementById('bottom-ahr999-block');
-            if (!block) return;
-            const ahr999 = bottomData && bottomData.ahr999;
-            const quantity = Number(ahr999?.position_quantity) || 0;
-            const hasPosition = !!ahr999 && quantity > 0;
-            block.style.display = hasPosition ? '' : 'none';
-            if (!hasPosition) return;
-
-            const quantityEl = document.getElementById('bottom-ahr999-quantity');
-            if (quantityEl) quantityEl.textContent = formatQuantity(quantity) + ' BTC';
-            const avgPriceEl = document.getElementById('bottom-ahr999-avg-price');
-            if (avgPriceEl) avgPriceEl.textContent = formatMoney(Number(ahr999.position_avg_price) || 0);
-            const markPriceEl = document.getElementById('bottom-ahr999-mark-price');
-            if (markPriceEl) markPriceEl.textContent = ahr999.mark_price ? formatMoney(Number(ahr999.mark_price)) : formatMoney(Number(latestMarketData?.btc_price) || 0);
-            const statusEl = document.getElementById('bottom-ahr999-status');
-            if (statusEl) statusEl.textContent = ahr999.status || '合并持有';
-
-            const floatEl = document.getElementById('bottom-ahr999-float-profit');
-            if (floatEl) {
-                const unrealized = Number(ahr999.unrealized_pnl);
-                if (ahr999.unrealized_pnl !== undefined && ahr999.unrealized_pnl !== null && Number.isFinite(unrealized)) {
-                    const profitText = formatSignedMoney(unrealized);
-                    const profitClass = 'text-md font-bold ' + (unrealized >= 0 ? 'text-green-600' : 'text-red-600');
-                    if (floatEl.textContent !== profitText) floatEl.textContent = profitText;
-                    if (floatEl.className !== profitClass) floatEl.className = profitClass;
-                } else {
-                    updateFloatingProfit('bottom-ahr999-float-profit', ahr999, 'long');
-                }
-            }
-
-            const detailParts = [];
-            if (ahr999.execution_mode_text) detailParts.push(ahr999.execution_mode_text);
-            if (ahr999.updated_at) detailParts.push('更新 ' + ahr999.updated_at);
-            const detailEl = document.getElementById('bottom-ahr999-detail');
-            if (detailEl) detailEl.textContent = detailParts.join(' · ');
         }
 
         // 通用渲染: 周期 | 模式 | 仓位 | 开仓均价 | 平仓均价 | 状态 | 平仓时间 | 盈亏

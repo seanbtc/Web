@@ -66,9 +66,9 @@ def test_template_has_no_grid_module(client):
     assert 'id="grid-section"' not in html
     assert '/api/grid_status' not in html
     assert '网格策略</h3>' not in html
-    # 合并统计仍保留
-    assert 'bottom-ahr999-block' in html
-    assert 'AHR999 定投仓位' in html
+    # 统一当前持仓：摸顶/AHR 互斥，不再单独渲染 AHR 子块
+    assert 'id="top-position-stats"' in html
+    assert 'bottom-ahr999-block' not in html
 
 
 def test_grid_api_removed(client):
