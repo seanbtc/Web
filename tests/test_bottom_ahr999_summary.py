@@ -173,7 +173,7 @@ def test_template_places_ahr999_block_in_top_module(client):
     top_slice = html[top_start:bottom_start]
     bottom_slice = html[bottom_start:legacy_start]
 
-    assert '摸底策略 · AHR999 定投仓位' in top_slice
+    assert '摸底策略 · AHR999 + 网格合并仓位' in top_slice
     assert 'bottom-ahr999-block' in top_slice
     for marker in (
         'bottom-ahr999-quantity', 'bottom-ahr999-avg-price',

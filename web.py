@@ -3281,6 +3281,10 @@ class DataStorage:
         return True
     
     def get_all_data(self):
+        bottom = dict(self.bottom_top_data.get('bottom') or {})
+        bottom['ahr999'] = merge_ahr_grid_position(bottom.get('ahr999'))
+        bottom_top = dict(self.bottom_top_data)
+        bottom_top['bottom'] = bottom
         return {
             'triangle': self.triangle_data,
             'triangle_rounds': self.triangle_rounds,
@@ -3289,9 +3293,9 @@ class DataStorage:
             'arbitrage': self.arbitrage_data,
             'total_profit': self.total_profit_data,
             'top': self.bottom_top_data.get('top', {}),
-            'bottom': self.bottom_top_data.get('bottom', {}),
+            'bottom': bottom,
             'spot': self.spot_data,
-            'bottom_top': self.bottom_top_data,
+            'bottom_top': bottom_top,
             'strategy_status': self.strategy_status,
             'market_data': self.market_data,
             **_post_feed_payload(self.post_feed),
@@ -3498,14 +3502,8 @@ def update_spot_data():
 @app.route('/')
 def index():
     return render_template('index.html', health=load_strategy_health(),
-                           grid=load_grid_state(), margin=load_margin_state(),
+                           margin=load_margin_state(),
                            fear_greed=load_fear_greed())
-
-
-@app.route('/api/grid_status', methods=['GET'])
-def api_grid_status():
-    """GridBot 只读状态（登录门禁由 before_request 统一保护）。"""
-    return jsonify(load_grid_state())
 
 
 @app.route('/api/margin_status', methods=['GET'])
@@ -3780,12 +3778,16 @@ def _health_direction_display(name, branch):
     }
 
 
-GRIDBOT_STATE_FILE = os.getenv('GRIDBOT_STATE_FILE') or os.path.join(
+TRADESYNC_WEBHOOK_URL = str(os.getenv('TRADESYNC_WEBHOOK_URL') or '').strip()
+TRADESYNC_API_BASE = str(os.getenv('TRADESYNC_API_BASE') or '').strip()
+if not TRADESYNC_API_BASE:
+    TRADESYNC_API_BASE = TRADESYNC_WEBHOOK_URL.rsplit('/webhook', 1)[0].rstrip('/') or 'http://127.0.0.1:8080'
+TRADESYNC_ACCOUNT = str(os.getenv('TRADESYNC_ACCOUNT') or 'binance.um').strip() or 'binance.um'
+TRADESYNC_TOKEN = str(os.getenv('TRADESYNC_WEBHOOK_TOKEN') or '').strip()
+_POSITION_CACHE = {'ts': 0.0, 'value': None}
+POSITION_CACHE_SECONDS = 15.0
+GRIDBOT_HISTORY_FILE = os.path.join(
     os.path.dirname(os.path.abspath(__file__)), '..', 'GridBot', 'runtime', 'live_state.json')
-GRIDBOT_CONFIG_FILE = os.getenv('GRIDBOT_CONFIG_FILE') or os.path.join(
-    os.path.dirname(os.path.dirname(GRIDBOT_STATE_FILE)), 'config.live.json')
-GRIDBOT_SYMBOL = os.getenv('GRIDBOT_SYMBOL', 'BTCUSDC')
-_grid_price_cache = {'ts': 0.0, 'price': None}
 
 MARGIN_STATE_FILE = os.getenv('MARGIN_STATE_FILE') or os.path.join(
     os.path.dirname(os.path.abspath(__file__)), '..', 'logs', 'margin_monitor.json')
@@ -3986,251 +3988,138 @@ def load_margin_state():
     }
 
 
-def _grid_config():
-    """只读 GridBot 运行配置（间距/止盈/价格精度/DataFeed）；缺失或损坏返回 {}。"""
+def _position_float(value):
     try:
-        with open(GRIDBOT_CONFIG_FILE, 'r', encoding='utf-8') as handle:
-            config = json.load(handle)
-    except (OSError, ValueError):
-        return {}
-    return config if isinstance(config, dict) else {}
+        return float(value)
+    except (TypeError, ValueError):
+        return 0.0
 
 
-def _grid_price(timeout=5.0):
-    """BTCUSDC 现价（30s 缓存；Binance 直连失败 → DataFeed BTCUSDT 代理 → 上次值）。
+def load_um_btcusdc_position():
+    """只读 TradeSync UM 账户的 BTCUSDC 多头持仓；15s 缓存，失败返回 None。
 
-    服务器到 fapi.binance.com 偶发 DNS 失败；DataFeed 仅支持 BTCUSDT，
-    作为展示用代理价（与 BTCUSDC 价差通常 <10 USDC），不参与交易。
+    AHR999 仓位已移到 BTCUSDC，与网格库存合并为同一个交易所仓位；
+    统计口径以交易所 position_amt/entry_price/unrealized_pnl 为准。
     """
-    now = time.time()
-    cached = _grid_price_cache.get('price')
-    if cached and now - float(_grid_price_cache.get('ts') or 0) < 30:
-        return cached
-    config = _grid_config()
-    datafeed = str(config.get('datafeed_url') or 'http://127.0.0.1:9550').rstrip('/')
-    candidates = (
-        ('https://fapi.binance.com/fapi/v1/ticker/price', {'symbol': GRIDBOT_SYMBOL}),
-        (f'{datafeed}/price', {'symbol': 'BTCUSDT'}),
-    )
-    for url, params in candidates:
-        try:
-            response = requests.get(url, params=params, timeout=timeout)
-            if response.status_code == 200:
-                price = float(response.json().get('price') or 0.0)
-                if price > 0:
-                    _grid_price_cache.update(ts=now, price=price)
-                    return price
-        except Exception:
-            continue
-    return cached
-
-
-def _grid_last_realized():
-    """读 GridBot realized.jsonl 最后一行（只读；缺失/坏行返回 None）。"""
-    ledger = os.path.join(os.path.dirname(GRIDBOT_STATE_FILE), 'realized.jsonl')
-    try:
-        with open(ledger, 'r', encoding='utf-8') as handle:
-            lines = handle.readlines()[-20:]
-    except OSError:
+    if not TRADESYNC_TOKEN:
         return None
-    for line in reversed(lines):
-        try:
-            row = json.loads(line)
-        except (TypeError, ValueError):
-            continue
+    now = time.time()
+    cached = _POSITION_CACHE.get('value')
+    if cached is not None and now - float(_POSITION_CACHE.get('ts') or 0) < POSITION_CACHE_SECONDS:
+        return cached
+    try:
+        response = requests.get(
+            f'{TRADESYNC_API_BASE}/account/positions',
+            params={'account': TRADESYNC_ACCOUNT},
+            headers={'X-Webhook-Token': TRADESYNC_TOKEN},
+            timeout=5,
+        )
+        if response.status_code != 200:
+            return cached
+        payload = response.json()
+    except Exception:
+        return cached
+    positions = payload.get('positions') if isinstance(payload, dict) else None
+    if not isinstance(positions, list):
+        return cached
+    for row in positions:
         if not isinstance(row, dict):
             continue
-        try:
-            level = int(row.get('level') or 0)
-            entry = float(row.get('entry') or 0.0)
-            exit_price = float(row.get('exit') or 0.0)
-            qty = float(row.get('qty') or 0.0)
-            net = float(row.get('net') or 0.0)
-        except (TypeError, ValueError):
+        if str(row.get('symbol') or '').upper() != 'BTCUSDC':
             continue
-        if level <= 0 or qty <= 0:
+        qty = abs(_position_float(row.get('position_amt')))
+        if qty <= 0:
             continue
-        ts_text = ''
-        try:
-            stamp = datetime.fromisoformat(str(row.get('ts') or '').replace('Z', '+00:00'))
-            if stamp.tzinfo is None:
-                stamp = stamp.replace(tzinfo=timezone.utc)
-            ts_text = stamp.astimezone(timezone(timedelta(hours=8))).strftime('%m-%d %H:%M')
-        except (TypeError, ValueError):
-            ts_text = str(row.get('ts') or '')
-        return {
-            'level': level, 'entry': round(entry, 4), 'exit': round(exit_price, 4),
-            'qty': round(qty, 6), 'net': round(net, 4),
-            'closes': bool(row.get('closes')), 'ts': ts_text,
+        value = {
+            'symbol': 'BTCUSDC',
+            'position_side': str(row.get('position_side') or 'LONG').lower(),
+            'position_quantity': qty,
+            'position_avg_price': _position_float(row.get('entry_price')),
+            'mark_price': _position_float(row.get('mark_price')),
+            'unrealized_pnl': _position_float(row.get('unrealized_pnl')),
+            'notional': _position_float(row.get('notional')),
+            'updated_at': time.strftime('%Y-%m-%d %H:%M:%S'),
         }
+        _POSITION_CACHE.update(ts=now, value=value)
+        return value
+    _POSITION_CACHE.update(ts=now, value=None)
     return None
 
 
-def load_grid_state():
-    """读取 GridBot live 状态（只读）：库存/lots/TP/下一档/浮盈/数据新鲜度。"""
+def load_grid_historical_cost():
+    """只读 GridBot 历史 lots，返回库存/加权成本（用于历史成本口径对照）。"""
     try:
-        with open(GRIDBOT_STATE_FILE, 'r', encoding='utf-8') as handle:
+        with open(GRIDBOT_HISTORY_FILE, 'r', encoding='utf-8') as handle:
             state = json.load(handle)
     except (OSError, ValueError):
-        return {'available': False, 'status': '未启用', 'reason': 'state 文件缺失',
-                'lots': [], 'inventory': 0.0, 'lot_count': 0, 'tp_count': 0,
-                'next_buy': None, 'price': None, 'unrealized': None,
-                'realized': None, 'cycles': 0, 'realized_gross': None,
-                'realized_fees': None, 'last_realized': None, 'warning': '',
-                'last_fill': '', 'age_seconds': None, 'symbol': GRIDBOT_SYMBOL,
-                'baseline': 0.0, 'distance': 0.0, 'distance_pct': None,
-                'pause_below_price': None,
-                'order_qty': 0.0, 'max_levels': 0,
-                'paused': False, 'updated_at': ''}
-
-    updated_raw = str(state.get('updated_at') or '')
-    age_seconds = None
-    try:
-        stamp = datetime.fromisoformat(updated_raw.replace('Z', '+00:00'))
-        if stamp.tzinfo is None:
-            stamp = stamp.replace(tzinfo=timezone.utc)
-        age_seconds = max(0.0, (datetime.now(timezone.utc) - stamp).total_seconds())
-    except (TypeError, ValueError):
-        age_seconds = None
-
-    if age_seconds is None or age_seconds > 60:
-        status = '数据过期'
-    elif state.get('paused'):
-        status = '已暂停'
-    elif state.get('started'):
-        status = '运行中'
-    else:
-        status = '待触发'
-
-    baseline = float(state.get('baseline') or 0.0)
-    config = _grid_config()
-    distance = float(state.get('grid_distance') or config.get('grid_distance') or 0.0)
-
-    def _optional_number(value):
+        return None
+    lots = state.get('lots') if isinstance(state, dict) else None
+    if not isinstance(lots, list):
+        return None
+    qty = 0.0
+    cost = 0.0
+    for item in lots:
+        if not isinstance(item, dict):
+            continue
         try:
-            return float(value) if value is not None else None
-        except (TypeError, ValueError):
-            return None
-
-    # 2026-11 起 GridBot 用 0.5% 几何间距（TP = entry×(1+pct)）；旧 state/配置回退线性
-    distance_pct = _optional_number(state.get('grid_distance_pct'))
-    if distance_pct is None:
-        distance_pct = _optional_number(config.get('grid_distance_pct'))
-    tp_distance = _optional_number(state.get('take_profit_distance'))
-    if tp_distance is None:
-        tp_distance = _optional_number(config.get('take_profit_distance'))
-    if tp_distance is None:
-        tp_distance = distance or _optional_number(config.get('grid_distance'))
-    price_tick = _optional_number(state.get('price_tick'))
-    if price_tick is None:
-        price_tick = _optional_number(config.get('price_tick'))
-    pause_below_price = _optional_number(state.get('pause_below_price'))
-    if pause_below_price is None:
-        pause_below_price = _optional_number(config.get('pause_below_price'))
-
-    def _tp_from_entry(entry):
-        """与 GridBot.tp_price_from_entry 同口径：几何 entry×(1+pct)，线性 entry+tp_distance。"""
-        if distance_pct:
-            value = entry * (1 + distance_pct / 100.0)
-        elif tp_distance:
-            value = entry + tp_distance
-        else:
-            return None
-        if price_tick:
-            value = round(round(value / price_tick) * price_tick, 10)
-        return round(value, 2)
-
-    lots = []
-    for item in state.get('lots') or []:
-        try:
-            level = int(item.get('level') or 0)
-            entry = float(item.get('entry') or 0.0)
-            qty = float(item.get('qty') or 0.0)
+            lot_qty = float(item.get('qty') or 0)
+            entry = float(item.get('entry') or 0)
         except (TypeError, ValueError):
             continue
-        if level < 1 or qty <= 0:
+        if lot_qty <= 0 or entry <= 0:
             continue
-        tp = _tp_from_entry(entry)
-        sell_order_id = item.get('sell_order_id')
-        lots.append({'level': level, 'entry': entry, 'qty': qty, 'tp': tp,
-                     'sell_order_id': sell_order_id,
-                     'sell_order_id_short': str(sell_order_id)[-8:] if sell_order_id else ''})
-    lots.sort(key=lambda row: row['level'])
-    inventory = round(sum(row['qty'] for row in lots), 12)
-
-    price = _grid_price()
-    unrealized = None
-    if price and lots:
-        unrealized = round(sum((price - row['entry']) * row['qty'] for row in lots), 4)
-
-    last_fill = state.get('last_buy_fill_ts') or 0
-    last_fill_text = ''
-    if last_fill:
-        try:
-            last_fill_text = datetime.fromtimestamp(
-                float(last_fill), timezone.utc).astimezone(
-                timezone(timedelta(hours=8))).strftime('%m-%d %H:%M')
-        except (TypeError, ValueError, OSError):
-            last_fill_text = ''
-
-    # 已套利盈利（GridBot 平仓时累加，网格口径 exit−entry；旧 state 无此键 → None 不显示 0）
+        qty += lot_qty
+        cost += lot_qty * entry
+    if qty <= 0:
+        return None
     realized = state.get('realized_pnl')
     try:
-        realized = round(float(realized), 4) if realized is not None else None
+        realized = float(realized) if realized is not None else None
     except (TypeError, ValueError):
         realized = None
-    try:
-        cycles = int(state.get('realized_cycles') or 0)
-    except (TypeError, ValueError):
-        cycles = 0
+    return {'quantity': qty, 'avg_price': cost / qty, 'realized_pnl': realized}
 
-    def _optional_float(key):
-        value = state.get(key)
-        try:
-            return round(float(value), 4) if value is not None else None
-        except (TypeError, ValueError):
-            return None
 
-    realized_gross = _optional_float('realized_gross')
-    realized_fees = _optional_float('realized_fees')
-    try:
-        rearm_pending = bool(state.get('rearm_pending'))
-    except (TypeError, ValueError):
-        rearm_pending = False
-    try:
-        position_shortfall = int(state.get('position_shortfall') or 0)
-    except (TypeError, ValueError):
-        position_shortfall = 0
-
-    warning_parts = []
-    if status == '数据过期':
-        warning_parts.append('state 超过 60s 未更新（检查 systemd gridbot）')
-    if state.get('paused'):
-        warning_parts.append('已暂停')
-    if rearm_pending:
-        warning_parts.append('待补挂 TP/买单')
-    if position_shortfall > 0:
-        warning_parts.append(f'成交未覆盖持仓 ×{position_shortfall}')
-    warning = '；'.join(warning_parts)
-
-    return {
-        'available': True, 'status': status, 'symbol': str(state.get('symbol') or GRIDBOT_SYMBOL),
-        'baseline': baseline, 'distance': distance, 'distance_pct': distance_pct,
-        'pause_below_price': pause_below_price,
-        'order_qty': float(state.get('order_qty') or 0.0),
-        'max_levels': int(state.get('max_levels') or 0),
-        'paused': bool(state.get('paused')), 'started': bool(state.get('started')),
-        'lots': lots,
-        'inventory': inventory, 'lot_count': len(lots), 'tp_count': len(lots),
-        'next_buy': state.get('active_buy') or None,
-        'price': price, 'unrealized': unrealized,
-        'realized': realized, 'cycles': cycles,
-        'realized_gross': realized_gross, 'realized_fees': realized_fees,
-        'last_realized': _grid_last_realized(),
-        'rearm_pending': rearm_pending, 'position_shortfall': position_shortfall,
-        'warning': warning,
-        'last_fill': last_fill_text, 'age_seconds': age_seconds, 'updated_at': updated_raw,
-    }
+def merge_ahr_grid_position(ahr):
+    """把交易所 BTCUSDC 合并仓位叠加到 AHR999 摘要（只读视图，不写回文件）。"""
+    if not isinstance(ahr, dict):
+        return ahr
+    position = load_um_btcusdc_position()
+    if not position:
+        return ahr
+    ahr_qty = max(0.0, _position_float(ahr.get('position_quantity')))
+    total_qty = max(0.0, _position_float(position.get('position_quantity')))
+    grid_qty = max(0.0, total_qty - ahr_qty)
+    merged = dict(ahr)
+    ahr_avg = _position_float(ahr.get('position_avg_price'))
+    mark = _position_float(position.get('mark_price'))
+    merged.update({
+        'symbol': 'BTCUSDC',
+        'position_symbol': 'BTCUSDC',
+        'position_side': 'long',
+        'position_quantity': total_qty,
+        'position_avg_price': _position_float(position.get('position_avg_price')),
+        'mark_price': mark,
+        'unrealized_pnl': _position_float(position.get('unrealized_pnl')),
+        'position_status': '合并持有',
+        'status': '合并持有',
+        'execution_mode_text': 'AHR999 已暂停 · 网格已停用',
+        'source': 'exchange',
+        'updated_at': position.get('updated_at') or time.strftime('%Y-%m-%d %H:%M:%S'),
+        'ahr_quantity': round(ahr_qty, 8),
+        'grid_quantity': round(grid_qty, 8),
+        'breakdown': f'AHR {ahr_qty:.4f} + 网格 {grid_qty:.4f} = {total_qty:.4f} BTC',
+    })
+    grid = load_grid_historical_cost()
+    if grid and total_qty > 0 and ahr_avg > 0 and grid.get('avg_price'):
+        grid_cost_qty = min(grid_qty, _position_float(grid.get('quantity')))
+        base_qty = ahr_qty + grid_cost_qty
+        if base_qty > 0:
+            historical_avg = (ahr_qty * ahr_avg + grid_cost_qty * _position_float(grid.get('avg_price'))) / base_qty
+            merged['historical_avg_price'] = historical_avg
+            merged['historical_unrealized_pnl'] = (mark - historical_avg) * total_qty if mark else None
+            merged['grid_realized_pnl'] = grid.get('realized_pnl')
+    return merged
 
 
 _HEALTH_STATUS_RANK = {'ok': 0, 'observe': 1, 'disabled': 1, 'yellow': 2, 'red': 3}
