@@ -4027,6 +4027,9 @@ def load_um_btcusdc_position():
             continue
         if str(row.get('symbol') or '').upper() != 'BTCUSDC':
             continue
+        side = str(row.get('position_side') or '').upper()
+        if side not in ('LONG', 'BOTH'):
+            continue
         qty = abs(_position_float(row.get('position_amt')))
         if qty <= 0:
             continue
