@@ -5246,7 +5246,7 @@
             return '';
         }
 
-        // AHR999 定投（摸底策略）记录：按 source/plan_id 判定，包含开仓与止盈平仓
+        // Alpha 抄底定投（原 AHR999 摸底策略）记录：按 source/plan_id 判定，包含开仓与止盈平仓
         function isAhr999Record(record) {
             if (!record) return false;
             const source = String(record.source || '').trim().toLowerCase();
@@ -5520,20 +5520,30 @@
             const direction = useAhr ? 'long' : resolvePositionDirection(topData);
             latestTopPositionData = active;
 
-            // 当前策略：摸顶 / AHR999 定投 / 空仓（互斥，不做左右分栏）
+            // 当前策略：摸顶 / Alpha 抄底定投 / 空仓（互斥，不做左右分栏）
             const topStatusEl = document.getElementById('top-status');
             if (topStatusEl) {
                 let label = '空仓';
                 let classes = 'bg-gray-100 text-gray-600';
+                let title = '';
                 if (useAhr) {
-                    label = 'AHR999 定投';
+                    label = 'Alpha 抄底定投';
                     classes = 'bg-amber-100 text-amber-700';
+                    const gate = Number(ahr999.alpha_gate_below);
+                    const alphaVal = Number(ahr999.alpha_value);
+                    if (Number.isFinite(gate)) {
+                        title = `Alpha 闸门：≤ ${gate}`;
+                        if (Number.isFinite(alphaVal)) {
+                            title = `Alpha ${alphaVal} ${ahr999.alpha_label || ''} · 闸门 ≤ ${gate}`;
+                        }
+                    }
                 } else if (topQty > 0) {
                     label = '摸顶';
                     classes = 'bg-yellow-100 text-yellow-700';
                 }
                 topStatusEl.textContent = label;
                 topStatusEl.className = `px-2 py-1 rounded-full text-xs font-semibold ${classes}`;
+                topStatusEl.title = title;
             }
 
             // 计算总收益（profit 缺失时按 mode/方向 + 开平仓价差回算）

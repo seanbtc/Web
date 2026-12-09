@@ -95,6 +95,23 @@ def test_summary_writes_bottom_top_not_spot(client, isolated_data_dir):
     assert not (isolated_data_dir / 'spot_trades.json').exists()
 
 
+def test_summary_carries_alpha_gate_fields(client, isolated_data_dir):
+    payload = dict(
+        PAYLOAD,
+        strategy_label='Alpha抄底定投(开多)',
+        alpha_gate_below=0.2,
+        alpha_value=0.1,
+        alpha_label='深度低估',
+    )
+    resp = client.post('/api/update_top_bottom', json=payload)
+    assert resp.get_json() == {'status': 'success', 'updated': 1}
+    summary = web.data_storage.bottom_top_data['bottom']['ahr999']
+    assert summary['strategy_label'] == 'Alpha抄底定投(开多)'
+    assert summary['alpha_gate_below'] == pytest.approx(0.2)
+    assert summary['alpha_value'] == pytest.approx(0.1)
+    assert summary['alpha_label'] == '深度低估'
+
+
 def test_summary_ignores_non_ahr999_plan(client, isolated_data_dir):
     payload = dict(PAYLOAD, plan_id='btcusdc_dca', position_quantity=9.9)
 

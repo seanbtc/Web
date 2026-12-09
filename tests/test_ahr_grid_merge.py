@@ -69,6 +69,9 @@ def test_template_has_no_grid_module(client):
     # 统一当前持仓：摸顶/AHR 互斥，不再单独渲染 AHR 子块
     assert 'id="top-position-stats"' in html
     assert 'bottom-ahr999-block' not in html
+    # 2026-12-10 改名：展示 Alpha 抄底定投，不再显示旧称
+    assert 'Alpha 抄底定投' in html
+    assert 'AHR999 定投' not in html
 
 
 def test_grid_api_removed(client):
