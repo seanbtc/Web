@@ -4114,7 +4114,7 @@ def _position_float(value):
 def load_um_btcusdc_position():
     """只读 TradeSync UM 账户的 BTCUSDC 多头持仓；15s 缓存，失败返回 None。
 
-    AHR999 仓位已移到 BTCUSDC，与网格库存合并为同一个交易所仓位；
+    AHR999 仓位已移到 BTCUSDC，原做多库存已并入 AHR；
     统计口径以交易所 position_amt/entry_price/unrealized_pnl 为准。
     """
     if not TRADESYNC_TOKEN:
@@ -4166,7 +4166,7 @@ def load_um_btcusdc_position():
 
 
 def load_grid_historical_cost():
-    """只读 GridBot 历史 lots，返回库存/加权成本（用于历史成本口径对照）。"""
+    """只读原做多库存历史 lots，返回库存/加权成本（用于历史成本口径对照）。"""
     try:
         with open(GRIDBOT_HISTORY_FILE, 'r', encoding='utf-8') as handle:
             state = json.load(handle)
@@ -4202,7 +4202,7 @@ def load_grid_historical_cost():
 def merge_ahr_grid_position(ahr):
     """把 BTCUSDC 实际仓位按历史成本折成单一 AHR999 持仓（只读视图，不写回文件）。
 
-    用户口径：网格库存当作一次按网格均价/数量的加仓，与 AHR 合并；
+    用户口径：原做多库存当作一次按历史均价/数量的加仓，与 AHR 合并；
     Web 只展示一个 AHR999 持仓，均价/浮亏均按历史成本口径计算。
     """
     if not isinstance(ahr, dict):
@@ -4228,7 +4228,7 @@ def merge_ahr_grid_position(ahr):
         'updated_at': position.get('updated_at') or time.strftime('%Y-%m-%d %H:%M:%S'),
     })
 
-    # 历史成本：AHR 原均价 + 网格库存按自身均价并入（不再展示“网格/合并”字样）
+    # 历史成本：AHR 原均价 + 原做多库存按自身均价并入（不再展示原策略/合并字样）
     grid = load_grid_historical_cost()
     grid_qty = max(0.0, total_qty - ahr_qty)
     grid_cost_qty = min(grid_qty, _position_float(grid.get('quantity'))) if grid else 0.0

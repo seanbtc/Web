@@ -2949,8 +2949,8 @@
                                 <th class="px-2 py-1.5 text-right font-semibold text-gray-600">权益</th>
                                 <th class="px-2 py-1.5 text-right font-semibold text-gray-600">保证金率</th>
                                 <th class="px-2 py-1.5 text-right font-semibold text-gray-600">距爆仓</th>
-                                <th class="px-2 py-1.5 text-right font-semibold text-gray-600">AHR PnL</th>
-                                <th class="px-2 py-1.5 text-right font-semibold text-gray-600">Grid PnL</th>
+                                <th class="px-2 py-1.5 text-right font-semibold text-gray-600">AHR(BTCUSD1) PnL</th>
+                                <th class="px-2 py-1.5 text-right font-semibold text-gray-600">AHR(BTCUSDC) PnL</th>
                             </tr>
                         </thead>
                         <tbody class="bg-white divide-y divide-gray-200" id="margin-stress-body">
@@ -3100,7 +3100,7 @@
             });
 
             function rcDisplayName(name) {
-                return {spot: '现货', ahr999: 'AHR', gridbot: '网格', bstrategy: 'B策略'}[name] || name;
+                return {spot: '现货', ahr999: 'AHR', gridbot: 'AHR', bstrategy: 'B策略'}[name] || name;
             }
             function rcExposureColor(index) {
                 return ['#38bdf8', '#22d3ee', '#2dd4bf', '#a78bfa', '#f59e0b', '#ef4444'][index % 6];
