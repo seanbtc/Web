@@ -164,7 +164,7 @@ LAYERS = [
             {'id': 'alphaengine', 'name': 'AlphaEngine', 'status': 'live', 'service': 'alphaengine',
              'desc': '0–1 市场估值评估（AI 直接输出，0=极度低估 1=极度高估）+ 知识库；无仓位/无发单',
              'caps': ['0–1 估值', '四档口径（极度/轻度 低估·高估）', '反馈闭环（命题/成绩单）',
-                      '估值历史/预测审计', '链上定量上下文（可选，默认关闭）']},
+                      '估值历史/预测审计', '链上原始数据注入（AI 唯一评估）']},
             {'id': 'aiservice', 'name': 'AIService', 'status': 'live', 'service': 'aiservice',
              'desc': '统一 AI 网关（模型/Key/用量集中）', 'caps': ['Key 轮换', '用量日志']},
             {'id': 'kb', 'name': 'KnowledgeBase + kbbot', 'status': 'live', 'service': 'kbbot',
