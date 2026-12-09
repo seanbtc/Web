@@ -3512,6 +3512,16 @@ def api_margin_status():
     return jsonify(load_margin_state())
 
 
+@app.route('/api/margin_history', methods=['GET'])
+def api_margin_history():
+    """保证金历史趋势（只读，登录门禁统一保护）。days=1..30，默认 7。"""
+    try:
+        days = int(request.args.get('days') or 7)
+    except (TypeError, ValueError):
+        days = 7
+    return jsonify(load_margin_history(days=max(1, min(30, days))))
+
+
 @app.route('/api/fear_greed', methods=['GET'])
 def api_fear_greed():
     """加密恐惧与贪婪指数（Alternative.me，只读；登录门禁统一保护）。"""
@@ -3793,6 +3803,8 @@ MARGIN_STATE_FILE = os.getenv('MARGIN_STATE_FILE') or os.path.join(
     os.path.dirname(os.path.abspath(__file__)), '..', 'logs', 'margin_monitor.json')
 MARGIN_HEARTBEAT_FILE = os.getenv('MARGIN_HEARTBEAT_FILE') or os.path.join(
     os.path.dirname(os.path.abspath(__file__)), '..', 'logs', 'margin_monitor.heartbeat')
+MARGIN_HISTORY_FILE = os.getenv('MARGIN_HISTORY_FILE') or os.path.join(
+    os.path.dirname(os.path.abspath(__file__)), '..', 'logs', 'margin_history.jsonl')
 MARGIN_STALE_SECONDS = 300.0
 try:
     MARGIN_STALE_SECONDS = float(os.getenv('MARGIN_STALE_SECONDS') or MARGIN_STALE_SECONDS)
@@ -3841,6 +3853,7 @@ def load_margin_state():
         'trend': {}, 'var': None, 'episodes': [], 'recommendations': [], 'reasons': [],
         'btc_collateral': None, 'net_btc_delta': None,
         'maintenance_margin_account': None, 'maintenance_margin_tiered': None,
+        'drawdown': {}, 'clusters': {}, 'beta_breakdown': [],
     }
     try:
         with open(MARGIN_STATE_FILE, 'r', encoding='utf-8') as handle:
@@ -3909,16 +3922,24 @@ def load_margin_state():
     for item in items:
         if not isinstance(item, dict):
             continue
+        budget = item.get('budget') if isinstance(item.get('budget'), dict) else {}
+        notional = _margin_num(item.get('notional'))
+        max_notional = _margin_num(budget.get('max_notional'))
+        used_pct = None
+        if notional is not None and max_notional:
+            used_pct = round(notional / max_notional * 100.0, 2)
         attribution.append({
             'name': item.get('name') or '',
             'symbols': item.get('symbols') or [],
             'qty': _margin_num(item.get('qty')),
-            'notional': _margin_num(item.get('notional')),
+            'notional': notional,
             'unrealized_pnl': _margin_num(item.get('unrealized_pnl')),
             'margin_est': _margin_num(item.get('margin_est')),
             'beta_contribution': _margin_num(item.get('beta_contribution')),
             'breaches': item.get('breaches') or [],
-            'budget': item.get('budget') or {},
+            'budget': budget,
+            'max_notional': max_notional,
+            'used_pct': used_pct,
         })
     attribution.sort(key=lambda item: -(item.get('notional') or 0))
 
@@ -3943,6 +3964,34 @@ def load_margin_state():
             'total_7d': _margin_num(income.get('total_7d')),
         }
     trend = report.get('trend') if isinstance(report.get('trend'), dict) else {}
+
+    raw_drawdown = report.get('drawdown') if isinstance(report.get('drawdown'), dict) else {}
+    drawdown = {
+        'equity_peak': _margin_num(raw_drawdown.get('equity_peak')),
+        'drawdown_pct': _margin_num(raw_drawdown.get('drawdown_pct')),
+        'max_drawdown_pct': _margin_num(raw_drawdown.get('max_drawdown_pct')),
+        'drawdown_amount': _margin_num(raw_drawdown.get('drawdown_amount')),
+        'daily_pnl': _margin_num(raw_drawdown.get('daily_pnl')),
+        'daily_pnl_pct': _margin_num(raw_drawdown.get('daily_pnl_pct')),
+        'baseline_equity': _margin_num(raw_drawdown.get('baseline_equity')),
+    }
+    raw_clusters = report.get('clusters') if isinstance(report.get('clusters'), dict) else {}
+    clusters = {
+        'btc_long_beta': _margin_num(raw_clusters.get('btc_long_beta')),
+        'btc_short_beta': _margin_num(raw_clusters.get('btc_short_beta')),
+        'net_beta': _margin_num(raw_clusters.get('net_beta')),
+        'members': raw_clusters.get('members') or [],
+    }
+    beta_breakdown = [
+        {
+            'name': item.get('name') or '',
+            'beta': item.get('beta_contribution'),
+            'notional': item.get('notional'),
+            'unrealized_pnl': item.get('unrealized_pnl'),
+            'direction': 'long' if (item.get('beta_contribution') or 0) >= 0 else 'short',
+        }
+        for item in attribution
+    ]
 
     return {
         'available': True,
@@ -3985,7 +4034,74 @@ def load_margin_state():
         'reasons': risk.get('reasons') or [],
         'btc_collateral': _margin_num(metrics.get('btc_collateral')),
         'net_btc_delta': _margin_num(metrics.get('net_btc_delta')),
+        'drawdown': drawdown,
+        'clusters': clusters,
+        'beta_breakdown': beta_breakdown,
     }
+
+
+def _margin_history_epoch(row):
+    """历史点的 epoch 时间；优先 ts_epoch，回退解析 ISO ts。"""
+    raw = row.get('ts_epoch')
+    if raw is not None:
+        try:
+            value = float(raw)
+            if value == value and abs(value) != float('inf'):
+                return value
+        except (TypeError, ValueError):
+            pass
+    text = str(row.get('ts') or '').strip()
+    if not text:
+        return None
+    try:
+        return datetime.fromisoformat(text.replace('Z', '+00:00')).timestamp()
+    except (TypeError, ValueError):
+        return None
+
+
+def load_margin_history(days=7, limit=50000):
+    """只读读取 logs/margin_history.jsonl，返回降采样后的趋势序列。"""
+    try:
+        days = max(1, min(30, int(days or 7)))
+    except (TypeError, ValueError):
+        days = 7
+    empty = {'available': False, 'days': days, 'count': 0, 'points': []}
+    try:
+        with open(MARGIN_HISTORY_FILE, 'r', encoding='utf-8') as handle:
+            lines = handle.readlines()[-max(1, int(limit or 50000)):]
+    except (OSError, ValueError, TypeError):
+        return empty
+    cutoff = time.time() - days * 86400
+    points = []
+    for line in lines:
+        try:
+            row = json.loads(line)
+        except (ValueError, TypeError):
+            continue
+        if not isinstance(row, dict):
+            continue
+        ts = _margin_history_epoch(row)
+        if ts is None or ts < cutoff:
+            continue
+        points.append({
+            'ts': row.get('ts') or '',
+            'ts_epoch': ts,
+            'equity': _margin_num(row.get('equity')),
+            'equity_peak': _margin_num(row.get('equity_peak')),
+            'drawdown_pct': _margin_num(row.get('drawdown_pct')),
+            'daily_pnl_pct': _margin_num(row.get('daily_pnl_pct')),
+            'equity_beta': _margin_num(row.get('equity_beta')),
+            'margin_ratio_pct': _margin_num(row.get('margin_ratio_pct')),
+            'liquidation_distance_pct': _margin_num(row.get('liquidation_distance_pct')),
+            'btc_price': _margin_num(row.get('btc_price')),
+        })
+    points.sort(key=lambda item: item['ts_epoch'])
+    if len(points) > 240:
+        step = (len(points) - 1) / 239.0
+        sampled = [points[int(i * step)] for i in range(239)]
+        sampled.append(points[-1])
+        points = sampled
+    return {'available': bool(points), 'days': days, 'count': len(points), 'points': points}
 
 
 def _position_float(value):

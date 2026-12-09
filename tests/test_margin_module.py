@@ -90,6 +90,16 @@ REPORT = {
     'var': {'n': 999, 'var95_pct': 5.0, 'cvar95_pct': 7.0},
     'episodes': [{'date': '2020-03-12', 'return_pct': -39.5}],
     'recommendations': ['F&G=10 极度恐慌；建议 AHR 节流 0.50x（仅建议）'],
+    'drawdown': {
+        'equity_peak': 78000.0, 'drawdown_pct': 9.06, 'max_drawdown_pct': 12.5,
+        'drawdown_amount': 7071.88, 'daily_pnl': -850.0, 'daily_pnl_pct': -1.18,
+        'baseline_equity': 71778.12,
+    },
+    'clusters': {
+        'btc_long_beta': 1.3115, 'btc_short_beta': 0.0, 'net_beta': 1.3115,
+        'members': [{'name': 'spot', 'beta': 1.1047},
+                    {'name': 'ahr999', 'beta': 0.2068}],
+    },
 }
 
 
@@ -138,6 +148,11 @@ def test_load_margin_state_projects_report(tmp_path, monkeypatch):
     assert view['trend']['beta_change'] == pytest.approx(0.2)
     assert view['reasons'] == ['F&G=10 极度恐慌']
     assert view['recommendations']
+    assert view['drawdown']['drawdown_pct'] == pytest.approx(9.06)
+    assert view['drawdown']['daily_pnl_pct'] == pytest.approx(-1.18)
+    assert view['clusters']['net_beta'] == pytest.approx(1.3115)
+    assert view['beta_breakdown'][0]['name'] == 'spot'
+    assert view['attribution'][1]['used_pct'] == pytest.approx(36.67, abs=0.01)
 
 
 def test_load_margin_state_stale_when_old(tmp_path, monkeypatch):
@@ -182,10 +197,18 @@ def test_index_contains_margin_section(client, tmp_path, monkeypatch):
     # 2026-11-17：仓位健康改为“头部入口 + 抽屉”，不得再作为主看板栅格项；
     # 旧实现 grid-row: 5 会挤压策略面板（1280 宽时 lead 仅 31px）。
     assert 'id="risk-drawer"' in html
-    assert 'id="risk-chip"' in html
+    # 2026-12-09：顶部右侧风控按钮移除；入口改为首页风险总览 + 明细按钮
+    assert 'id="risk-chip"' not in html
     assert 'risk-drawer-panel' in html
     assert '#margin-section { order: 6; }' not in html
     assert 'grid-row: 5' not in html
+    # 首页风险驾驶舱 + 保留抽屉明细
+    assert 'id="risk-overview"' in html
+    assert 'id="rcGauge"' in html
+    assert 'id="rcTrend"' in html
+    assert 'id="rc-exposure-track"' in html
+    assert 'id="risk-overview-detail"' in html
+    assert '/api/margin_history' in html
 
 
 def test_load_margin_state_uses_tiered_mm_when_available(tmp_path, monkeypatch):
@@ -217,3 +240,55 @@ def test_index_stale_badge_is_gray(client, tmp_path, monkeypatch):
     html = client.get('/').get_data(as_text=True)
     assert 'bg-gray-200 text-gray-600' in html
     assert '数据过期' in html
+
+
+def _write_history(tmp_path, monkeypatch, rows):
+    path = tmp_path / 'margin_history.jsonl'
+    path.write_text('\n'.join(json.dumps(row) for row in rows) + '\n', encoding='utf-8')
+    monkeypatch.setattr(web, 'MARGIN_HISTORY_FILE', str(path))
+    return path
+
+
+def test_load_margin_history_filters_and_downsamples(tmp_path, monkeypatch):
+    now = time.time()
+    rows = [
+        {'ts_epoch': now - 8 * 86400, 'equity': 60000, 'equity_beta': 1.0},
+        {'ts_epoch': now - 2 * 86400, 'equity': 70000, 'equity_beta': 1.2,
+         'margin_ratio_pct': 0.2, 'liquidation_distance_pct': 60},
+        {'ts_epoch': now - 3600, 'equity': 71000, 'equity_beta': 1.4,
+         'margin_ratio_pct': 0.3, 'liquidation_distance_pct': 55,
+         'drawdown_pct': 4.0},
+    ]
+    _write_history(tmp_path, monkeypatch, rows)
+    view = web.load_margin_history(days=7)
+    assert view['available'] is True
+    assert view['days'] == 7
+    assert view['count'] == 2
+    assert view['points'][0]['equity'] == pytest.approx(70000)
+    assert view['points'][-1]['equity_beta'] == pytest.approx(1.4)
+    assert view['points'][-1]['drawdown_pct'] == pytest.approx(4.0)
+
+
+def test_load_margin_history_missing_file(tmp_path, monkeypatch):
+    monkeypatch.setattr(web, 'MARGIN_HISTORY_FILE', str(tmp_path / 'missing.jsonl'))
+    view = web.load_margin_history(days=7)
+    assert view['available'] is False
+    assert view['points'] == []
+
+
+def test_margin_history_api_requires_login(client):
+    response = client.get('/api/margin_history')
+    assert response.status_code in (302, 401)
+
+
+def test_margin_history_api_returns_points(client, tmp_path, monkeypatch):
+    now = time.time()
+    _write_history(tmp_path, monkeypatch, [
+        {'ts_epoch': now - 3600, 'equity': 71000, 'equity_beta': 1.4},
+    ])
+    _login(client)
+    response = client.get('/api/margin_history?days=7')
+    assert response.status_code == 200
+    payload = response.get_json()
+    assert payload['available'] is True
+    assert payload['count'] == 1

@@ -643,15 +643,21 @@
             color: var(--text-secondary) !important;
         }
 
-        @media (max-width: 1199px), (max-aspect-ratio: 5/4) {
+        /* 2026-12-09：全站改为纵向滚动（风险总览铺满首屏，下方策略按内容高度）。
+           原本用于宽屏固定三栏的布局规则保留但禁用，见下方 min-width:99999px。 */
+        @media all {
             html,
             body {
                 height: auto;
+                max-width: 100%;
+                overflow-x: hidden;
                 overflow-y: auto;
             }
 
             .dashboard-body {
                 display: block;
+                max-width: 100%;
+                overflow-x: hidden;
             }
 
             #dashboard-main {
@@ -659,12 +665,23 @@
                 flex-direction: column;
                 gap: 1.15rem;
                 height: auto;
-                overflow: visible;
+                max-width: 100%;
+                overflow-x: hidden;
+                overflow-y: visible;
                 width: 100%;
             }
 
+            #dash-right-col {
+                order: 7;
+                display: flex;
+                flex-direction: column;
+                gap: 1.15rem;
+                min-width: 0;
+            }
+
             #performance-switcher-section {
-                min-height: 58rem;
+                /* 纵向滚动布局：帖子/盈亏面板用正常高度，不再撑满整屏 */
+                min-height: 34rem;
                 display: flex;
                 flex-direction: column;
             }
@@ -782,7 +799,7 @@
             }
         }
 
-        @media (min-width: 1200px) and (min-aspect-ratio: 5/4) {
+        @media (min-width: 99999px) {
             :root {
                 --layout-gutter: 1.05rem;
             }
@@ -795,7 +812,8 @@
 
             .dashboard-body {
                 display: grid;
-                grid-template-rows: auto minmax(0, 1fr) auto;
+                /* header / 风险总览 / 主看板 / footer；风险总览占 auto 行，主看板吃剩余高度 */
+                grid-template-rows: auto auto minmax(0, 1fr) auto;
             }
 
             header {
@@ -1761,6 +1779,602 @@
             background: rgba(255,255,255,0.7) !important;
         }
 
+        /* ========== 首页风险总览（全宽，位于主看板上方） ========== */
+        .risk-overview-shell {
+            width: 100%;
+            max-width: min(1800px, 100%);
+            margin: 0 auto;
+            padding: 1rem 1.25rem 0;
+            overflow: hidden;
+        }
+        .risk-overview {
+            position: relative;
+            overflow: hidden;
+            max-width: 100%;
+            border-radius: 1.15rem;
+            padding: 1rem 1.25rem 1.05rem;
+            background:
+                linear-gradient(180deg, rgba(255, 255, 255, 0.94) 0%, rgba(250, 250, 252, 0.86) 100%),
+                radial-gradient(120% 140% at 0% 0%, rgba(59, 130, 246, 0.08) 0%, rgba(59, 130, 246, 0) 58%);
+            border: 1px solid rgba(255, 255, 255, 0.82);
+            box-shadow: 0 18px 46px rgba(15, 23, 42, 0.08), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+        }
+        .risk-overview::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 3px;
+            background: linear-gradient(90deg, rgba(239, 68, 68, 0.55), rgba(245, 158, 11, 0.35), rgba(34, 197, 94, 0.25));
+        }
+        .risk-overview-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 0.7rem;
+            flex-wrap: wrap;
+            margin-bottom: 0.45rem;
+        }
+        .risk-overview-title {
+            display: flex;
+            align-items: center;
+            gap: 0.55rem;
+            flex-wrap: wrap;
+            font-size: 1.02rem;
+            font-weight: 700;
+            color: #1e293b;
+            letter-spacing: -0.02em;
+        }
+        .risk-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.25rem;
+            padding: 0.2rem 0.6rem;
+            border-radius: 999px;
+            font-size: 0.72rem;
+            font-weight: 700;
+            white-space: nowrap;
+            border: 1px solid transparent;
+        }
+        .risk-pill.risk-ok { background: rgba(34, 197, 94, 0.14); color: #166534; border-color: rgba(34, 197, 94, 0.32); }
+        .risk-pill.risk-watch { background: rgba(245, 158, 11, 0.16); color: #92400e; border-color: rgba(245, 158, 11, 0.38); }
+        .risk-pill.risk-danger { background: rgba(239, 68, 68, 0.14); color: #991b1b; border-color: rgba(239, 68, 68, 0.34); }
+        .risk-pill.risk-critical { background: rgba(185, 28, 28, 0.2); color: #7f1d1d; border-color: rgba(185, 28, 28, 0.45); }
+        .risk-pill.risk-na { background: rgba(100, 116, 139, 0.14); color: #334155; border-color: rgba(100, 116, 139, 0.3); }
+        .risk-overview-age { font-size: 0.7rem; color: #64748b; font-variant-numeric: tabular-nums; }
+        .risk-overview-actions { display: flex; align-items: center; gap: 0.55rem; flex-wrap: wrap; }
+        .risk-overview-detail {
+            border: 1px solid rgba(148, 163, 184, 0.34);
+            background: rgba(255, 255, 255, 0.82);
+            color: #475569;
+            padding: 0.28rem 0.65rem;
+            border-radius: 999px;
+            font-size: 0.7rem;
+            font-weight: 700;
+            white-space: nowrap;
+            transition: color 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease;
+        }
+        .risk-overview-detail:hover { color: #b91c1c; border-color: rgba(239, 68, 68, 0.34); box-shadow: 0 4px 12px rgba(15, 23, 42, 0.08); }
+        .risk-overview-detail.is-active { background: rgba(59, 130, 246, 0.12); color: #1d4ed8; border-color: rgba(59, 130, 246, 0.34); }
+        .risk-overview-summary {
+            font-size: 0.78rem;
+            line-height: 1.35;
+            color: #475569;
+            margin: 0.15rem 0 0.65rem;
+            font-variant-numeric: tabular-nums;
+        }
+        .risk-kpi-grid {
+            display: grid;
+            grid-template-columns: repeat(6, minmax(0, 1fr));
+            gap: 0.55rem;
+            margin-bottom: 0.7rem;
+        }
+        .risk-kpi {
+            background: rgba(255, 255, 255, 0.84);
+            border: 1px solid rgba(226, 232, 240, 0.9);
+            border-radius: 0.8rem;
+            padding: 0.6rem 0.7rem;
+            min-width: 0;
+            box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.86);
+        }
+        .risk-kpi-label { font-size: 0.7rem; color: #64748b; margin-bottom: 0.08rem; }
+        .risk-kpi-value {
+            font-size: 1.12rem;
+            line-height: 1.2;
+            font-weight: 750;
+            color: #1e293b;
+            font-variant-numeric: tabular-nums;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        .risk-kpi-sub { font-size: 0.66rem; color: #94a3b8; margin-top: 0.08rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .risk-value-warn { color: #b45309 !important; }
+        .risk-value-danger { color: #b91c1c !important; }
+        .risk-value-ok { color: #15803d !important; }
+        .risk-chart-grid {
+            display: grid;
+            grid-template-columns: 1.35fr 1fr;
+            gap: 0.75rem;
+            margin-bottom: 0.75rem;
+        }
+        .risk-card {
+            background: rgba(255, 255, 255, 0.84);
+            border: 1px solid rgba(226, 232, 240, 0.9);
+            border-radius: 0.9rem;
+            padding: 0.65rem 0.75rem 0.6rem;
+            min-width: 0;
+            display: flex;
+            flex-direction: column;
+            box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.86);
+        }
+        .risk-card-head { display: flex; align-items: baseline; justify-content: space-between; gap: 0.5rem; margin-bottom: 0.35rem; flex-wrap: wrap; }
+        .risk-card-title { font-size: 0.75rem; font-weight: 700; color: #334155; }
+        .risk-card-hint { font-size: 0.6rem; color: #94a3b8; }
+        .risk-chart-box { position: relative; height: 245px; min-width: 0; }
+        .risk-chart-box-trend { position: relative; height: 90px; min-width: 0; }
+        /* 固定高度的两行图表，避免拉伸成巨型图；页面整体纵向滚动 */
+        .risk-chart-grid-main { height: 300px; }
+        .risk-chart-grid-secondary { height: 160px; }
+        .risk-trend-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.5rem; }
+        .risk-trend-item {
+            min-width: 0;
+            padding: 0.3rem 0.4rem 0.2rem;
+            border: 1px solid rgba(226, 232, 240, 0.82);
+            border-radius: 0.55rem;
+            background: rgba(248, 250, 252, 0.72);
+        }
+        .risk-trend-label { display: flex; justify-content: space-between; gap: 0.3rem; font-size: 0.62rem; color: #64748b; margin-bottom: 0.12rem; font-variant-numeric: tabular-nums; }
+        .risk-trend-label strong { color: #334155; font-weight: 700; }
+        .risk-liq-track {
+            position: relative;
+            height: 14px;
+            border-radius: 999px;
+            margin: 0.55rem 0 0.35rem;
+            background: linear-gradient(90deg, #ef4444 0%, #f97316 24%, #fbbf24 48%, #84cc16 70%, #22c55e 100%);
+            box-shadow: inset 0 1px 2px rgba(15, 23, 42, 0.16);
+            overflow: hidden;
+        }
+        .risk-liq-track::after {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background: rgba(255, 255, 255, 0.18);
+            clip-path: inset(0 0 0 var(--liq-pct, 0%));
+        }
+        .risk-liq-marker {
+            position: absolute;
+            top: -3px;
+            width: 3px;
+            height: 20px;
+            border-radius: 999px;
+            background: #0f172a;
+            box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.85);
+            left: var(--liq-pct, 0%);
+            transform: translateX(-50%);
+        }
+        .risk-liq-labels { display: flex; justify-content: space-between; gap: 0.4rem; font-size: 0.62rem; color: #64748b; font-variant-numeric: tabular-nums; }
+        .risk-cluster-line {
+            margin-top: 0.55rem;
+            padding: 0.42rem 0.55rem;
+            border-radius: 0.6rem;
+            background: rgba(248, 250, 252, 0.9);
+            border: 1px solid rgba(226, 232, 240, 0.8);
+            font-size: 0.68rem;
+            color: #475569;
+            font-variant-numeric: tabular-nums;
+        }
+        .risk-notes-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0.65rem; }
+        .risk-note-card {
+            background: rgba(255, 255, 255, 0.84);
+            border: 1px solid rgba(226, 232, 240, 0.9);
+            border-radius: 0.9rem;
+            padding: 0.58rem 0.65rem;
+            min-width: 0;
+        }
+        .risk-note-card h4 { font-size: 0.72rem; font-weight: 700; color: #334155; margin-bottom: 0.3rem; }
+        .risk-note-list { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 0.18rem; font-size: 0.66rem; line-height: 1.32; color: #475569; }
+        .risk-note-list li::before { content: '· '; color: #94a3b8; }
+        .risk-note-list li.risk-note-empty::before { content: ''; }
+        @media (min-width: 1100px) {
+            .risk-overview { padding: 1rem 1.25rem 1.05rem; }
+            .risk-chart-box-trend { height: 90px; }
+        }
+        @media (max-width: 1380px) {
+            .risk-kpi-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+        }
+        @media (max-width: 1100px) {
+            .risk-kpi-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+            .risk-chart-grid { grid-template-columns: 1fr; }
+        }
+        @media (max-width: 640px) {
+            .risk-overview-shell { padding: 0.8rem 0.7rem 0; }
+            .risk-overview { padding: 0.85rem; border-radius: 0.95rem; }
+            .risk-kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.45rem; }
+            .risk-kpi-value { font-size: 0.92rem; }
+            .risk-trend-grid { grid-template-columns: 1fr; }
+            .risk-notes-grid { grid-template-columns: 1fr; }
+            .risk-chart-box { height: 190px; }
+        }
+
+
+        /* ===== 风险驾驶舱（2026-12-09 重设计） ===== */
+        .rc-shell {
+            width: 100%;
+            max-width: min(1800px, 100%);
+            margin: 0 auto;
+            padding: 1rem 1.25rem 0;
+            overflow: hidden;
+        }
+        .rc-panel {
+            position: relative;
+            overflow: hidden;
+            border-radius: 1.25rem;
+            padding: 1.1rem 1.25rem 1rem;
+            color: #e2e8f0;
+            background:
+                radial-gradient(120% 140% at 0% 0%, rgba(56, 189, 248, 0.14) 0%, rgba(56, 189, 248, 0) 46%),
+                radial-gradient(90% 120% at 100% 0%, rgba(34, 197, 94, 0.08) 0%, rgba(34, 197, 94, 0) 40%),
+                linear-gradient(160deg, #0b1220 0%, #111c33 58%, #0b1220 100%);
+            border: 1px solid rgba(148, 163, 184, 0.18);
+            box-shadow: 0 24px 60px rgba(2, 6, 23, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+        }
+        .rc-panel::before {
+            content: '';
+            position: absolute;
+            inset: 0;
+            pointer-events: none;
+            opacity: 0.35;
+            background-image:
+                linear-gradient(rgba(148, 163, 184, 0.08) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(148, 163, 184, 0.08) 1px, transparent 1px);
+            background-size: 48px 48px;
+            mask-image: linear-gradient(180deg, rgba(0, 0, 0, 0.6), transparent 70%);
+            -webkit-mask-image: linear-gradient(180deg, rgba(0, 0, 0, 0.6), transparent 70%);
+        }
+        .rc-header {
+            position: relative;
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            gap: 1rem;
+            flex-wrap: wrap;
+        }
+        .rc-title-wrap { display: flex; align-items: center; gap: 0.6rem; flex-wrap: wrap; }
+        .rc-eyebrow { font-size: 0.58rem; letter-spacing: 0.2em; color: #38bdf8; font-weight: 800; }
+        .rc-title-wrap h2 { margin: 0; font-size: 1.05rem; font-weight: 750; letter-spacing: -0.02em; color: #f8fafc; }
+        .rc-status {
+            display: inline-flex;
+            align-items: center;
+            padding: 0.18rem 0.55rem;
+            border-radius: 999px;
+            font-size: 0.68rem;
+            font-weight: 800;
+            border: 1px solid transparent;
+            white-space: nowrap;
+        }
+        .rc-status.rc-ok { background: rgba(34, 197, 94, 0.14); color: #86efac; border-color: rgba(34, 197, 94, 0.3); }
+        .rc-status.rc-watch { background: rgba(245, 158, 11, 0.16); color: #fcd34d; border-color: rgba(245, 158, 11, 0.36); }
+        .rc-status.rc-danger { background: rgba(239, 68, 68, 0.16); color: #fca5a5; border-color: rgba(239, 68, 68, 0.36); }
+        .rc-status.rc-critical { background: rgba(185, 28, 28, 0.22); color: #fecaca; border-color: rgba(185, 28, 28, 0.5); }
+        .rc-status.rc-na { background: rgba(100, 116, 139, 0.18); color: #cbd5e1; border-color: rgba(100, 116, 139, 0.35); }
+        .rc-age { font-size: 0.66rem; color: #94a3b8; font-variant-numeric: tabular-nums; }
+        .rc-actions { display: flex; align-items: center; gap: 0.6rem; flex-wrap: wrap; }
+        .rc-readonly { font-size: 0.64rem; color: #94a3b8; }
+        .rc-detail-btn {
+            border: 1px solid rgba(148, 163, 184, 0.28);
+            background: rgba(15, 23, 42, 0.6);
+            color: #cbd5e1;
+            border-radius: 999px;
+            padding: 0.32rem 0.7rem;
+            font-size: 0.68rem;
+            font-weight: 700;
+            transition: color 0.16s ease, border-color 0.16s ease;
+        }
+        .rc-detail-btn:hover { color: #fff; border-color: rgba(56, 189, 248, 0.55); }
+        .rc-summary {
+            position: relative;
+            margin: 0.45rem 0 0.85rem;
+            font-size: 0.78rem;
+            color: #cbd5e1;
+            font-variant-numeric: tabular-nums;
+        }
+        .rc-grid {
+            position: relative;
+            display: grid;
+            grid-template-columns: 250px minmax(0, 1fr) 320px;
+            gap: 0.85rem;
+        }
+        .rc-card {
+            background: rgba(15, 23, 42, 0.55);
+            border: 1px solid rgba(148, 163, 184, 0.14);
+            border-radius: 1rem;
+            padding: 0.8rem 0.85rem;
+            min-width: 0;
+        }
+        .rc-gauge-card { display: flex; flex-direction: column; align-items: center; }
+        .rc-gauge-wrap { position: relative; width: 100%; height: 150px; }
+        .rc-gauge-center {
+            position: absolute;
+            inset: 0;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: flex-end;
+            padding-bottom: 8px;
+            pointer-events: none;
+        }
+        .rc-score { font-size: 2.2rem; line-height: 1; font-weight: 850; color: #f8fafc; font-variant-numeric: tabular-nums; }
+        .rc-score-label { font-size: 0.62rem; color: #94a3b8; letter-spacing: 0.12em; margin-top: 0.18rem; }
+        .rc-gauge-legend { display: flex; gap: 0.7rem; font-size: 0.6rem; color: #94a3b8; margin-top: 0.2rem; }
+        .rc-dot { display: inline-block; width: 6px; height: 6px; border-radius: 999px; margin-right: 3px; }
+        .rc-dot-green { background: #22c55e; }
+        .rc-dot-amber { background: #f59e0b; }
+        .rc-dot-red { background: #ef4444; }
+        .rc-top-risk { margin-top: 0.55rem; font-size: 0.66rem; line-height: 1.35; color: #cbd5e1; text-align: center; }
+        .rc-main-card { display: flex; flex-direction: column; }
+        .rc-hero { display: flex; justify-content: space-between; gap: 0.8rem; align-items: flex-start; }
+        .rc-hero-label { font-size: 0.64rem; color: #94a3b8; letter-spacing: 0.08em; }
+        .rc-hero-value { font-size: 2.15rem; line-height: 1.05; font-weight: 850; color: #f8fafc; font-variant-numeric: tabular-nums; }
+        .rc-hero-side { display: flex; gap: 0.4rem; flex-wrap: wrap; justify-content: flex-end; }
+        .rc-beta-chip { font-size: 0.64rem; font-weight: 700; padding: 0.2rem 0.45rem; border-radius: 999px; border: 1px solid transparent; white-space: nowrap; }
+        .rc-beta-long { background: rgba(56, 189, 248, 0.12); color: #7dd3fc; border-color: rgba(56, 189, 248, 0.25); }
+        .rc-beta-short { background: rgba(245, 158, 11, 0.12); color: #fcd34d; border-color: rgba(245, 158, 11, 0.25); }
+        .rc-exposure { margin-top: 0.65rem; }
+        .rc-exposure-track {
+            position: relative;
+            height: 14px;
+            border-radius: 999px;
+            overflow: hidden;
+            background: linear-gradient(90deg,
+                rgba(34, 197, 94, 0.32) 0%, rgba(34, 197, 94, 0.32) 60%,
+                rgba(245, 158, 11, 0.35) 60%, rgba(245, 158, 11, 0.35) 80%,
+                rgba(239, 68, 68, 0.38) 80%, rgba(239, 68, 68, 0.38) 100%);
+            box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.35);
+        }
+        .rc-exposure-fill { position: absolute; left: 0; top: 0; bottom: 0; width: 0%; display: flex; overflow: hidden; border-radius: 999px; transition: width 0.35s ease; }
+        .rc-exposure-seg { height: 100%; }
+        .rc-exposure-marker {
+            position: absolute;
+            top: -3px;
+            bottom: -3px;
+            width: 2px;
+            background: #f8fafc;
+            box-shadow: 0 0 0 2px rgba(15, 23, 42, 0.8);
+            left: 0%;
+            transform: translateX(-50%);
+            transition: left 0.35s ease;
+        }
+        .rc-exposure-axis { display: flex; justify-content: space-between; font-size: 0.56rem; color: #64748b; margin-top: 0.2rem; font-variant-numeric: tabular-nums; }
+        .rc-exposure-legend { display: flex; flex-wrap: wrap; gap: 0.35rem 0.7rem; margin-top: 0.35rem; font-size: 0.6rem; color: #94a3b8; }
+        .rc-exposure-legend span { display: inline-flex; align-items: center; gap: 0.25rem; }
+        .rc-metrics { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.5rem; margin-top: 0.8rem; }
+        .rc-metric { background: rgba(2, 6, 23, 0.28); border: 1px solid rgba(148, 163, 184, 0.12); border-radius: 0.7rem; padding: 0.5rem 0.55rem; min-width: 0; }
+        .rc-metric-label { font-size: 0.62rem; color: #94a3b8; }
+        .rc-metric-value { font-size: 1.05rem; font-weight: 800; color: #f8fafc; font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .rc-metric-sub { font-size: 0.58rem; color: #64748b; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .rc-value-warn { color: #fcd34d !important; }
+        .rc-value-danger { color: #fca5a5 !important; }
+        .rc-value-ok { color: #86efac !important; }
+        .rc-side-card { display: flex; flex-direction: column; }
+        .rc-side-head { display: flex; justify-content: space-between; gap: 0.4rem; font-size: 0.66rem; color: #cbd5e1; font-weight: 700; }
+        .rc-side-hint { font-size: 0.58rem; color: #64748b; font-weight: 500; }
+        .rc-side-head-trend { margin-top: 0.7rem; }
+        .rc-stress-list { display: flex; flex-direction: column; gap: 0.25rem; margin-top: 0.4rem; }
+        .rc-stress-row {
+            display: grid;
+            grid-template-columns: 1fr auto auto;
+            gap: 0.5rem;
+            align-items: center;
+            padding: 0.28rem 0.35rem;
+            border-radius: 0.45rem;
+            font-size: 0.64rem;
+            font-variant-numeric: tabular-nums;
+        }
+        .rc-stress-row.is-current { background: rgba(56, 189, 248, 0.1); border: 1px solid rgba(56, 189, 248, 0.2); }
+        .rc-stress-price { color: #cbd5e1; }
+        .rc-stress-equity { color: #e2e8f0; text-align: right; }
+        .rc-stress-margin { text-align: right; font-weight: 700; }
+        .rc-spark { position: relative; height: 92px; margin-top: 0.3rem; }
+        .rc-footer { position: relative; display: grid; grid-template-columns: 1fr 1fr; gap: 0.85rem; margin-top: 0.85rem; }
+        .rc-note-block { background: rgba(15, 23, 42, 0.45); border: 1px solid rgba(148, 163, 184, 0.12); border-radius: 0.8rem; padding: 0.55rem 0.65rem; }
+        .rc-note-title { display: block; font-size: 0.62rem; color: #94a3b8; font-weight: 700; margin-bottom: 0.3rem; letter-spacing: 0.08em; }
+        .rc-chips { display: flex; flex-wrap: wrap; gap: 0.35rem; }
+        .rc-chip { font-size: 0.62rem; line-height: 1.25; color: #cbd5e1; background: rgba(148, 163, 184, 0.08); border: 1px solid rgba(148, 163, 184, 0.14); border-radius: 999px; padding: 0.2rem 0.5rem; }
+        .rc-chip.rc-chip-danger { color: #fca5a5; border-color: rgba(239, 68, 68, 0.25); background: rgba(239, 68, 68, 0.08); }
+        .rc-chip.rc-chip-warn { color: #fcd34d; border-color: rgba(245, 158, 11, 0.25); background: rgba(245, 158, 11, 0.08); }
+        @media (max-width: 1280px) {
+            .rc-grid { grid-template-columns: 220px minmax(0, 1fr) 280px; }
+            .rc-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+        }
+        @media (max-width: 1024px) {
+            .rc-grid { grid-template-columns: 1fr 1fr; }
+            .rc-side-card { grid-column: 1 / -1; }
+        }
+        @media (max-width: 720px) {
+            .rc-shell { padding: 0.8rem 0.7rem 0; }
+            .rc-panel { padding: 0.9rem; }
+            .rc-grid { grid-template-columns: 1fr; }
+            .rc-side-card { grid-column: auto; }
+            .rc-footer { grid-template-columns: 1fr; }
+            .rc-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+        }
+
+        /* ===== 风险驾驶舱：浅色默认主题 + 全宽贴边 ===== */
+        .rc-shell { width: 100%; max-width: none; margin: 0; padding: 0; overflow: hidden; }
+        .rc-panel {
+            border-radius: 0;
+            border-left: 0;
+            border-right: 0;
+            padding: 1.05rem 1.5rem 1rem;
+            color: #0f172a;
+            background:
+                radial-gradient(90% 120% at 0% 0%, rgba(0, 113, 227, 0.08) 0%, rgba(0, 113, 227, 0) 46%),
+                radial-gradient(80% 120% at 100% 0%, rgba(16, 185, 129, 0.05) 0%, rgba(16, 185, 129, 0) 42%),
+                linear-gradient(180deg, rgba(255, 255, 255, 0.96) 0%, rgba(248, 250, 252, 0.94) 100%);
+            border-top: 1px solid rgba(15, 23, 42, 0.06);
+            border-bottom: 1px solid rgba(15, 23, 42, 0.08);
+            box-shadow: 0 16px 40px rgba(15, 23, 42, 0.06);
+        }
+        .rc-panel::before {
+            opacity: 0.28;
+            background-image:
+                linear-gradient(rgba(15, 23, 42, 0.05) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(15, 23, 42, 0.05) 1px, transparent 1px);
+        }
+        .rc-eyebrow { color: #0071e3; }
+        .rc-title-wrap h2 { color: #0f172a; }
+        .rc-status.rc-ok { background: rgba(34, 197, 94, 0.12); color: #15803d; border-color: rgba(34, 197, 94, 0.3); }
+        .rc-status.rc-watch { background: rgba(245, 158, 11, 0.14); color: #b45309; border-color: rgba(245, 158, 11, 0.34); }
+        .rc-status.rc-danger { background: rgba(239, 68, 68, 0.12); color: #b91c1c; border-color: rgba(239, 68, 68, 0.3); }
+        .rc-status.rc-critical { background: rgba(185, 28, 28, 0.16); color: #991b1b; border-color: rgba(185, 28, 28, 0.38); }
+        .rc-status.rc-na { background: rgba(100, 116, 139, 0.12); color: #475569; border-color: rgba(100, 116, 139, 0.28); }
+        .rc-age { color: #64748b; }
+        .rc-readonly { color: #64748b; }
+        .rc-detail-btn { background: rgba(255, 255, 255, 0.9); color: #475569; border-color: rgba(148, 163, 184, 0.35); }
+        .rc-detail-btn:hover { color: #b91c1c; border-color: rgba(239, 68, 68, 0.35); }
+        .rc-summary { color: #475569; }
+        .rc-card { background: rgba(255, 255, 255, 0.9); border-color: rgba(226, 232, 240, 0.95); box-shadow: 0 8px 22px rgba(15, 23, 42, 0.04); }
+        .rc-score { color: #0f172a; }
+        .rc-score-label { color: #64748b; }
+        .rc-gauge-legend { color: #64748b; }
+        .rc-top-risk { color: #475569; }
+        .rc-hero-label { color: #64748b; }
+        .rc-hero-value { color: #0f172a; }
+        .rc-beta-long { background: rgba(0, 113, 227, 0.08); color: #0369a1; border-color: rgba(0, 113, 227, 0.2); }
+        .rc-beta-short { background: rgba(245, 158, 11, 0.1); color: #b45309; border-color: rgba(245, 158, 11, 0.24); }
+        .rc-exposure-track {
+            background: linear-gradient(90deg,
+                rgba(34, 197, 94, 0.18) 0%, rgba(34, 197, 94, 0.18) 60%,
+                rgba(245, 158, 11, 0.22) 60%, rgba(245, 158, 11, 0.22) 80%,
+                rgba(239, 68, 68, 0.24) 80%, rgba(239, 68, 68, 0.24) 100%);
+            box-shadow: inset 0 1px 2px rgba(15, 23, 42, 0.12);
+        }
+        .rc-exposure-marker { background: #0f172a; box-shadow: 0 0 0 2px #fff; }
+        .rc-exposure-axis { color: #94a3b8; }
+        .rc-exposure-legend { color: #64748b; }
+        .rc-metric { background: #f8fafc; border-color: #e2e8f0; }
+        .rc-metric-label { color: #64748b; }
+        .rc-metric-value { color: #0f172a; }
+        .rc-metric-sub { color: #94a3b8; }
+        .rc-value-warn { color: #b45309 !important; }
+        .rc-value-danger { color: #b91c1c !important; }
+        .rc-value-ok { color: #15803d !important; }
+        .rc-side-head { color: #334155; }
+        .rc-side-hint { color: #94a3b8; }
+        .rc-stress-row { color: #475569; }
+        .rc-stress-row.is-current { background: rgba(0, 113, 227, 0.06); border-color: rgba(0, 113, 227, 0.18); }
+        .rc-stress-price { color: #475569; }
+        .rc-stress-equity { color: #0f172a; }
+        .rc-note-block { background: #f8fafc; border-color: #e2e8f0; }
+        .rc-note-title { color: #64748b; }
+        .rc-chip { color: #475569; background: #f1f5f9; border-color: #e2e8f0; }
+        .rc-chip.rc-chip-danger { color: #b91c1c; border-color: rgba(239, 68, 68, 0.24); background: rgba(239, 68, 68, 0.06); }
+        .rc-chip.rc-chip-warn { color: #b45309; border-color: rgba(245, 158, 11, 0.24); background: rgba(245, 158, 11, 0.06); }
+
+        /* ===== 宽屏策略布局：恢复三栏，按内容高度，不压缩 ===== */
+        @media (min-width: 1200px) {
+            #dashboard-main {
+                display: grid;
+                grid-template-columns: minmax(0, 1fr) minmax(0, 1.55fr) minmax(0, 1fr);
+                gap: 1.05rem;
+                align-items: start;
+                height: auto;
+                overflow: visible;
+                width: 100%;
+                max-width: 100%;
+            }
+            #lead-section {
+                grid-column: 1;
+                grid-row: 1;
+                min-height: 68rem;
+            }
+            #performance-switcher-section {
+                grid-column: 2;
+                grid-row: 1;
+                height: 68rem;
+                min-height: 68rem;
+            }
+            #dash-right-col {
+                grid-column: 3;
+                grid-row: 1;
+                display: flex;
+                flex-direction: column;
+                justify-content: flex-start;
+                gap: 1.05rem;
+                min-width: 0;
+            }
+            #report-section {
+                grid-column: 2;
+                grid-row: 2;
+            }
+            #arbitrage-section,
+            #triangle-section,
+            #top-bottom-section {
+                display: none !important;
+            }
+            .panel-section { margin-bottom: 0 !important; }
+            #dash-right-col #top-section,
+            #dash-right-col #bottom-section { margin-bottom: 0 !important; }
+        }
+
+        @media (max-width: 720px) {
+            .rc-panel { padding: 0.9rem 1rem; }
+        }
+
+        /* ===== 策略模块统一浅色风格（与风险驾驶舱一致） ===== */
+        #lead-section,
+        #performance-switcher-section,
+        #top-section,
+        #bottom-section {
+            position: relative;
+            background: linear-gradient(180deg, rgba(255, 255, 255, 0.96) 0%, rgba(248, 250, 252, 0.92) 100%) !important;
+            border: 1px solid rgba(15, 23, 42, 0.08) !important;
+            border-radius: 1rem !important;
+            box-shadow: 0 16px 40px rgba(15, 23, 42, 0.06), inset 0 1px 0 rgba(255, 255, 255, 0.9) !important;
+        }
+        #lead-section::before,
+        #performance-switcher-section::before,
+        #top-section::before,
+        #bottom-section::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 2px;
+            background: linear-gradient(90deg, rgba(0, 113, 227, 0.35), rgba(0, 113, 227, 0.04)) !important;
+        }
+        #top-section::before {
+            background: linear-gradient(90deg, rgba(245, 158, 11, 0.38), rgba(245, 158, 11, 0.04)) !important;
+        }
+        #bottom-section::before {
+            background: linear-gradient(90deg, rgba(34, 197, 94, 0.35), rgba(34, 197, 94, 0.04)) !important;
+        }
+        #lead-section::after,
+        #top-section::after,
+        #bottom-section::after {
+            display: none !important;
+        }
+        #lead-section > .mb-6 .w-10.h-10 {
+            background: rgba(0, 113, 227, 0.1) !important;
+        }
+        #lead-section > .mb-6 .w-10.h-10 i {
+            color: #0071e3 !important;
+        }
+        #top-section > .mb-6 .w-10.h-10 {
+            background: rgba(245, 158, 11, 0.12) !important;
+        }
+        #top-section > .mb-6 .w-10.h-10 i {
+            color: #b45309 !important;
+        }
+        #bottom-section > .mb-6 .w-10.h-10 {
+            background: rgba(34, 197, 94, 0.12) !important;
+        }
+        #bottom-section > .mb-6 .w-10.h-10 i {
+            color: #15803d !important;
+        }
 
     </style>
 </head>
@@ -1802,12 +2416,6 @@
                 </div>
             </div>
             <div class="flex flex-wrap items-center gap-x-4 gap-y-2">
-                <button type="button" id="risk-chip" class="px-3 py-1 rounded-full text-sm font-semibold
-                        {% if margin.stale %}risk-na{% elif margin.level == 'critical' %}risk-critical{% elif margin.level == 'danger' %}risk-danger{% elif margin.level == 'watch' %}risk-watch{% else %}risk-ok{% endif %}"
-                        aria-haspopup="dialog" aria-controls="risk-drawer" aria-expanded="false"
-                        title="仓位健康 · 保证金风险（只读，点击查看详情）">
-                    <i class="fa fa-heartbeat mr-1"></i>仓位健康 <span id="risk-chip-state">{{ margin.status_label }}</span>
-                </button>
                 <div class="text-sm font-semibold text-gray-700" id="current-time"></div>
                 <div class="text-sm font-semibold">
                     <span id="runtime" class="bg-green-100 text-green-800 px-3 py-1 rounded-full">策略已运行: 0天</span>
@@ -1818,6 +2426,112 @@
             </div>
         </div>
     </header>
+
+    <!-- 首页风险驾驶舱：深色全宽面板；完整明细保留在右侧抽屉 -->
+    <div class="rc-shell">
+        <section id="risk-overview" class="rc-panel" aria-labelledby="rc-title">
+            <div class="rc-header">
+                <div class="rc-title-wrap">
+                    <span class="rc-eyebrow">RISK COCKPIT</span>
+                    <h2 id="rc-title">仓位健康 · 风险总览</h2>
+                    <span id="rc-status" class="rc-status rc-na">无数据</span>
+                    <span id="rc-age" class="rc-age">数据 —</span>
+                </div>
+                <div class="rc-actions">
+                    <span class="rc-readonly"><i class="fa fa-lock"></i> 只读 · 不自动调仓</span>
+                    <button type="button" id="risk-overview-detail" class="rc-detail-btn">
+                        查看完整明细 <i class="fa fa-arrow-right"></i>
+                    </button>
+                </div>
+            </div>
+            <div id="rc-summary" class="rc-summary">正在加载仓位风险数据…</div>
+
+            <div class="rc-grid">
+                <div class="rc-card rc-gauge-card">
+                    <div class="rc-gauge-wrap">
+                        <canvas id="rcGauge"></canvas>
+                        <div class="rc-gauge-center">
+                            <div id="rc-score" class="rc-score">—</div>
+                            <div class="rc-score-label">风险分</div>
+                        </div>
+                    </div>
+                    <div class="rc-gauge-legend">
+                        <span><i class="rc-dot rc-dot-green"></i>低</span>
+                        <span><i class="rc-dot rc-dot-amber"></i>关注</span>
+                        <span><i class="rc-dot rc-dot-red"></i>高</span>
+                    </div>
+                    <div id="rc-top-risk" class="rc-top-risk">—</div>
+                </div>
+
+                <div class="rc-card rc-main-card">
+                    <div class="rc-hero">
+                        <div>
+                            <div class="rc-hero-label">净 BTC beta</div>
+                            <div id="rc-net-beta" class="rc-hero-value">—</div>
+                        </div>
+                        <div class="rc-hero-side">
+                            <span id="rc-long-beta" class="rc-beta-chip rc-beta-long">多 —</span>
+                            <span id="rc-short-beta" class="rc-beta-chip rc-beta-short">空 —</span>
+                        </div>
+                    </div>
+                    <div class="rc-exposure">
+                        <div id="rc-exposure-track" class="rc-exposure-track">
+                            <div id="rc-exposure-fill" class="rc-exposure-fill"></div>
+                            <div id="rc-exposure-marker" class="rc-exposure-marker"></div>
+                        </div>
+                        <div class="rc-exposure-axis">
+                            <span>0</span><span>1.5</span><span>2.0</span><span>2.5</span>
+                        </div>
+                        <div id="rc-exposure-legend" class="rc-exposure-legend"></div>
+                    </div>
+                    <div class="rc-metrics">
+                        <div class="rc-metric">
+                            <div class="rc-metric-label">账户权益</div>
+                            <div id="rc-equity" class="rc-metric-value">—</div>
+                            <div id="rc-equity-sub" class="rc-metric-sub">可用 —</div>
+                        </div>
+                        <div class="rc-metric">
+                            <div class="rc-metric-label">当前回撤</div>
+                            <div id="rc-drawdown" class="rc-metric-value">—</div>
+                            <div id="rc-drawdown-sub" class="rc-metric-sub">峰值 —</div>
+                        </div>
+                        <div class="rc-metric">
+                            <div class="rc-metric-label">保证金率</div>
+                            <div id="rc-margin" class="rc-metric-value">—</div>
+                            <div id="rc-margin-sub" class="rc-metric-sub">维持 —</div>
+                        </div>
+                        <div class="rc-metric">
+                            <div class="rc-metric-label">距爆仓</div>
+                            <div id="rc-liq" class="rc-metric-value">—</div>
+                            <div id="rc-liq-sub" class="rc-metric-sub">爆仓价 —</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="rc-card rc-side-card">
+                    <div class="rc-side-head">
+                        <span>压力情景</span><span class="rc-side-hint">权益 / 保证金率</span>
+                    </div>
+                    <div id="rc-stress" class="rc-stress-list"></div>
+                    <div class="rc-side-head rc-side-head-trend">
+                        <span>7 日权益</span><span id="rc-trend-value" class="rc-side-hint">—</span>
+                    </div>
+                    <div class="rc-spark"><canvas id="rcTrend"></canvas></div>
+                </div>
+            </div>
+
+            <div class="rc-footer">
+                <div class="rc-note-block">
+                    <span class="rc-note-title">触发</span>
+                    <div id="rc-reasons" class="rc-chips"></div>
+                </div>
+                <div class="rc-note-block">
+                    <span class="rc-note-title">建议</span>
+                    <div id="rc-advice" class="rc-chips"></div>
+                </div>
+            </div>
+        </section>
+    </div>
 
     <main id="dashboard-main" class="container mx-auto px-4 md:px-5 py-5 md:py-6">
         <!-- 中央视图：帖子动态 / 盈亏面板 -->
@@ -2199,6 +2913,7 @@
                                     <th class="px-2 py-1.5 text-right font-semibold text-gray-600">名义</th>
                                     <th class="px-2 py-1.5 text-right font-semibold text-gray-600">浮盈亏</th>
                                     <th class="px-2 py-1.5 text-right font-semibold text-gray-600">beta</th>
+                                    <th class="px-2 py-1.5 text-right font-semibold text-gray-600">预算使用</th>
                                     <th class="px-2 py-1.5 text-left font-semibold text-gray-600">预算</th>
                                 </tr>
                             </thead>
@@ -2209,10 +2924,11 @@
                                     <td class="px-2 py-1.5 text-right">{{ '{:,.0f}'.format(row.notional or 0) }}</td>
                                     <td class="px-2 py-1.5 text-right {% if row.unrealized_pnl is not none and row.unrealized_pnl < 0 %}text-red-600{% elif row.unrealized_pnl %}text-green-600{% endif %}">{{ '%+.0f'|format(row.unrealized_pnl or 0) }}</td>
                                     <td class="px-2 py-1.5 text-right">{{ '%.2f'|format(row.beta_contribution or 0) }}</td>
+                                    <td class="px-2 py-1.5 text-right {% if row.used_pct is not none and row.used_pct > 100 %}text-red-600{% elif row.used_pct is not none and row.used_pct > 80 %}text-yellow-600{% endif %}">{% if row.used_pct is not none %}{{ '%.0f'|format(row.used_pct) }}%{% else %}—{% endif %}</td>
                                     <td class="px-2 py-1.5 {% if row.breaches %}text-red-600{% else %}text-green-600{% endif %}">{% if row.breaches %}{{ row.breaches|join('; ') }}{% else %}正常{% endif %}</td>
                                 </tr>
                                 {% else %}
-                                <tr><td colspan="5" class="px-2 py-4 text-center text-gray-500">暂无归因数据</td></tr>
+                                <tr><td colspan="6" class="px-2 py-4 text-center text-gray-500">暂无归因数据</td></tr>
                                 {% endfor %}
                             </tbody>
                         </table>
@@ -2318,6 +3034,32 @@
             const riskDrawer = document.getElementById('risk-drawer');
             const riskChip = document.getElementById('risk-chip');
             const riskChipState = document.getElementById('risk-chip-state');
+            let rcGaugeChart = null;
+            let rcTrendChart = null;
+            let rcHistoryPoints = [];
+            function rcClassFor(level) {
+                return ['ok', 'watch', 'danger', 'critical'].indexOf(level) >= 0 ? level : 'na';
+            }
+            function rcSetValue(id, text, cls) {
+                const el = document.getElementById(id);
+                if (!el) return;
+                el.textContent = text;
+                el.classList.remove('rc-value-warn', 'rc-value-danger', 'rc-value-ok');
+                if (cls) el.classList.add(cls);
+            }
+            function rcSignedPct(value) {
+                if (value === null || value === undefined) return '—';
+                return (Number(value) >= 0 ? '+' : '') + fmt(value, 1) + '%';
+            }
+            function rcHasValue(value) {
+                return value !== null && value !== undefined && !Number.isNaN(Number(value));
+            }
+            function rcScoreColor(score) {
+                if (score >= 90) return '#ef4444';
+                if (score >= 70) return '#f97316';
+                if (score >= 40) return '#f59e0b';
+                return '#22c55e';
+            }
             // 抽屉移出 #dashboard-main（其 position/z-index 形成层叠上下文，会把遮罩压在 header 之下）
             if (riskDrawer && riskDrawer.parentElement !== document.body) {
                 document.body.appendChild(riskDrawer);
@@ -2337,6 +3079,7 @@
                 document.body.classList.add('risk-drawer-open');
                 refreshMargin();
             }
+            window.__openRiskDrawer = openRiskDrawer;
             function closeRiskDrawer() {
                 if (!riskDrawer) return;
                 riskDrawer.classList.remove('open');
@@ -2355,12 +3098,291 @@
                     closeRiskDrawer();
                 }
             });
+
+            function rcDisplayName(name) {
+                return {spot: '现货', ahr999: 'AHR', gridbot: '网格', bstrategy: 'B策略'}[name] || name;
+            }
+            function rcExposureColor(index) {
+                return ['#38bdf8', '#22d3ee', '#2dd4bf', '#a78bfa', '#f59e0b', '#ef4444'][index % 6];
+            }
+            function rcRiskScore(m) {
+                const beta = Number(m.equity_beta || 0);
+                const dd = Number((m.drawdown || {}).drawdown_pct || 0);
+                const margin = Number(m.margin_ratio_pct || 0);
+                const liq = m.liquidation_distance_pct;
+                const betaScore = Math.min(100, beta / 2.5 * 100);
+                const ddScore = Math.min(100, dd / 20 * 100);
+                const marginScore = Math.min(100, margin / 3 * 100);
+                const liqScore = rcHasValue(liq)
+                    ? Math.max(0, Math.min(100, (50 - Number(liq)) / 50 * 100)) : 0;
+                return Math.round(Math.max(betaScore, ddScore, marginScore, liqScore));
+            }
+            function renderRcGauge(score) {
+                if (typeof Chart === 'undefined') return;
+                const canvas = document.getElementById('rcGauge');
+                if (!canvas) return;
+                const color = rcScoreColor(score);
+                const data = {
+                    datasets: [{
+                        data: [score, Math.max(0, 100 - score)],
+                        backgroundColor: [color, 'rgba(148,163,184,0.12)'],
+                        borderWidth: 0,
+                        hoverBackgroundColor: [color, 'rgba(148,163,184,0.12)'],
+                    }]
+                };
+                const options = {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    rotation: -90,
+                    circumference: 180,
+                    cutout: '78%',
+                    plugins: {legend: {display: false}, tooltip: {enabled: false}},
+                };
+                if (rcGaugeChart) {
+                    rcGaugeChart.data = data;
+                    rcGaugeChart.options = options;
+                    rcGaugeChart.update('none');
+                } else {
+                    rcGaugeChart = new Chart(canvas.getContext('2d'), {
+                        type: 'doughnut', data: data, options: options
+                    });
+                }
+            }
+            function renderRcExposure(m) {
+                const items = (m.beta_breakdown && m.beta_breakdown.length)
+                    ? m.beta_breakdown
+                    : (m.attribution || []).map(function (item) {
+                        return {name: item.name, beta: item.beta_contribution, notional: item.notional};
+                    });
+                const longs = [];
+                const shorts = [];
+                (items || []).forEach(function (item) {
+                    const beta = Number(item.beta || 0);
+                    if (!item.name || !isFinite(beta) || beta === 0) return;
+                    (beta > 0 ? longs : shorts).push({name: item.name, beta: beta});
+                });
+                const longBeta = longs.reduce(function (sum, item) { return sum + item.beta; }, 0);
+                const shortBeta = shorts.reduce(function (sum, item) { return sum + item.beta; }, 0);
+                const cluster = m.clusters || {};
+                const netBeta = rcHasValue(cluster.net_beta)
+                    ? Number(cluster.net_beta) : Number(m.equity_beta || 0);
+                const fill = document.getElementById('rc-exposure-fill');
+                if (fill) {
+                    fill.innerHTML = '';
+                    fill.style.width = Math.min(100, Math.max(0, longBeta / 2.5 * 100)) + '%';
+                    longs.forEach(function (item, index) {
+                        const seg = document.createElement('div');
+                        seg.className = 'rc-exposure-seg';
+                        seg.style.width = (item.beta / longBeta * 100) + '%';
+                        seg.style.background = rcExposureColor(index);
+                        seg.title = rcDisplayName(item.name) + ' ' + fmt(item.beta, 2);
+                        fill.appendChild(seg);
+                    });
+                }
+                const marker = document.getElementById('rc-exposure-marker');
+                if (marker) {
+                    marker.style.left = Math.min(100, Math.max(0, netBeta / 2.5 * 100)) + '%';
+                }
+                const legend = document.getElementById('rc-exposure-legend');
+                if (legend) {
+                    legend.innerHTML = longs.concat(shorts).map(function (item, index) {
+                        const color = item.beta >= 0 ? rcExposureColor(index) : '#f59e0b';
+                        return '<span><i class="rc-dot" style="background:' + color + '"></i>'
+                            + esc(rcDisplayName(item.name)) + ' ' + fmt(item.beta, 2) + '</span>';
+                    }).join('');
+                }
+                setText('rc-net-beta', fmt(netBeta, 2));
+                setText('rc-long-beta', '多 ' + fmt(longBeta, 2));
+                setText('rc-short-beta', '空 ' + fmt(shortBeta, 2));
+            }
+            function renderRcStress(m) {
+                const host = document.getElementById('rc-stress');
+                if (!host) return;
+                const allRows = (m.stress || []).filter(function (row) {
+                    return row && row.price !== null && row.price !== undefined;
+                });
+                const focus = allRows.filter(function (row) {
+                    if (row.is_current) return true;
+                    return [40000, 35000, 30000].some(function (price) {
+                        return Math.abs(Number(row.price) - price) < 1;
+                    });
+                });
+                const rows = (focus.length ? focus : allRows).slice(0, 5);
+                host.innerHTML = rows.map(function (row) {
+                    const priceText = row.is_current
+                        ? '现价' : Math.round(Number(row.price)).toLocaleString('en-US');
+                    const margin = rcHasValue(row.margin_ratio_pct)
+                        ? fmt(row.margin_ratio_pct, 2) + '%' : '—';
+                    const mm = Number(row.margin_ratio_pct || 0);
+                    const cls = mm >= 3 ? 'rc-value-danger' : (mm >= 1.5 ? 'rc-value-warn' : '');
+                    return '<div class="rc-stress-row' + (row.is_current ? ' is-current' : '') + '">'
+                        + '<span class="rc-stress-price">' + esc(priceText) + '</span>'
+                        + '<span class="rc-stress-equity">' + price(row.equity) + '</span>'
+                        + '<span class="rc-stress-margin ' + cls + '">' + margin + '</span>'
+                        + '</div>';
+                }).join('') || '<div class="rc-stress-row"><span class="rc-stress-price">—</span></div>';
+            }
+            function renderRcTrend() {
+                if (typeof Chart === 'undefined') return;
+                const canvas = document.getElementById('rcTrend');
+                if (!canvas) return;
+                const points = rcHistoryPoints || [];
+                const values = points.map(function (point) { return point.equity; });
+                const labels = points.map(function (point) {
+                    return point.ts ? String(point.ts).slice(5, 16) : '';
+                });
+                const last = values.length ? values[values.length - 1] : null;
+                setText('rc-trend-value', last === null || last === undefined ? '—' : price(last));
+                const data = {
+                    labels: labels,
+                    datasets: [{
+                        data: values,
+                        borderColor: '#38bdf8',
+                        backgroundColor: 'rgba(56,189,248,0.12)',
+                        borderWidth: 2,
+                        pointRadius: 0,
+                        fill: true,
+                        tension: 0.3,
+                    }]
+                };
+                const options = {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {display: false},
+                        tooltip: {callbacks: {label: function (ctx) { return price(ctx.parsed.y); }}}
+                    },
+                    scales: {x: {display: false}, y: {display: false, beginAtZero: false}},
+                };
+                if (rcTrendChart) {
+                    rcTrendChart.data = data;
+                    rcTrendChart.options = options;
+                    rcTrendChart.update('none');
+                } else {
+                    rcTrendChart = new Chart(canvas.getContext('2d'), {
+                        type: 'line', data: data, options: options
+                    });
+                }
+            }
+            async function loadRiskHistory(days) {
+                try {
+                    const res = await fetch('/api/margin_history?days=' + (days || 7),
+                                            {headers: {'Accept': 'application/json'}});
+                    if (!res.ok) return;
+                    const payload = await res.json();
+                    rcHistoryPoints = payload.points || [];
+                    renderRcTrend();
+                } catch (e) { /* 只读；失败保留上次趋势 */ }
+            }
+            function renderRiskOverview(m) {
+                const statusEl = document.getElementById('rc-status');
+                const ageEl = document.getElementById('rc-age');
+                if (!m || !m.available) {
+                    if (statusEl) { statusEl.textContent = '无数据'; statusEl.className = 'rc-status rc-na'; }
+                    if (ageEl) ageEl.textContent = '数据文件缺失/损坏';
+                    setText('rc-summary', '监控状态文件缺失或损坏；请检查 logs/margin_monitor.json 与 margin-monitor 服务。');
+                    ['rc-equity', 'rc-drawdown', 'rc-margin', 'rc-liq', 'rc-net-beta', 'rc-score'].forEach(function (id) {
+                        rcSetValue(id, '—');
+                    });
+                    setText('rc-top-risk', '—');
+                    const reasonsEl = document.getElementById('rc-reasons');
+                    if (reasonsEl) reasonsEl.innerHTML = '<span class="rc-chip">无数据</span>';
+                    const adviceEl = document.getElementById('rc-advice');
+                    if (adviceEl) adviceEl.innerHTML = '<span class="rc-chip">无数据</span>';
+                    return;
+                }
+                const level = m.stale ? 'na' : rcClassFor(m.level);
+                if (statusEl) {
+                    statusEl.textContent = m.status_label || m.status || '—';
+                    statusEl.className = 'rc-status rc-' + level;
+                }
+                if (ageEl) {
+                    const age = m.age_seconds === null || m.age_seconds === undefined
+                        ? '' : Math.round(m.age_seconds) + 's 前';
+                    const stamp = m.ts ? String(m.ts).slice(5, 16).replace('T', ' ') : '';
+                    ageEl.textContent = '数据 ' + age + (stamp ? ' · ' + stamp : '');
+                }
+                const dd = m.drawdown || {};
+                const cluster = m.clusters || {};
+                const netBeta = rcHasValue(cluster.net_beta) ? cluster.net_beta : m.equity_beta;
+                const parts = [];
+                if (rcHasValue(netBeta)) {
+                    parts.push('净 BTC beta ' + fmt(netBeta, 2)
+                        + '（多 ' + fmt(cluster.btc_long_beta, 2)
+                        + ' / 空 ' + fmt(cluster.btc_short_beta, 2) + '）');
+                }
+                if (rcHasValue(m.liquidation_distance_pct)) parts.push('距爆仓 ' + fmt(m.liquidation_distance_pct, 1) + '%');
+                if (rcHasValue(dd.drawdown_pct)) parts.push('回撤 ' + fmt(dd.drawdown_pct, 1) + '%');
+                if (rcHasValue(dd.daily_pnl_pct)) parts.push('日 ' + rcSignedPct(dd.daily_pnl_pct));
+                if ((m.reasons || []).length) parts.push('触发 ' + m.reasons.length + ' 项');
+                setText('rc-summary', parts.join('  ·  ') || '—');
+
+                const score = rcRiskScore(m);
+                setText('rc-score', String(score));
+                renderRcGauge(score);
+                renderRcExposure(m);
+                renderRcStress(m);
+
+                rcSetValue('rc-equity', price(m.equity));
+                setText('rc-equity-sub', '可用 ' + price(m.available_balance));
+                rcSetValue('rc-drawdown', rcHasValue(dd.drawdown_pct)
+                    ? (dd.drawdown_pct > 0 ? '-' : '') + fmt(dd.drawdown_pct, 1) + '%' : '—',
+                    rcHasValue(dd.drawdown_pct)
+                        ? (dd.drawdown_pct >= 15 ? 'rc-value-danger'
+                            : (dd.drawdown_pct >= 8 ? 'rc-value-warn' : 'rc-value-ok'))
+                        : '');
+                setText('rc-drawdown-sub', '峰值 ' + price(dd.equity_peak));
+                rcSetValue('rc-margin', rcHasValue(m.margin_ratio_pct)
+                    ? fmt(m.margin_ratio_pct, 2) + '%' : '—',
+                    rcHasValue(m.margin_ratio_pct)
+                        ? (m.margin_ratio_pct >= 3 ? 'rc-value-danger'
+                            : (m.margin_ratio_pct >= 1.5 ? 'rc-value-warn' : ''))
+                        : '');
+                setText('rc-margin-sub', '维持 ' + price(m.maintenance_margin));
+                rcSetValue('rc-liq', rcHasValue(m.liquidation_distance_pct)
+                    ? fmt(m.liquidation_distance_pct, 1) + '%' : '—',
+                    rcHasValue(m.liquidation_distance_pct)
+                        ? (m.liquidation_distance_pct <= 35 ? 'rc-value-danger'
+                            : (m.liquidation_distance_pct <= 50 ? 'rc-value-warn' : 'rc-value-ok'))
+                        : '');
+                setText('rc-liq-sub', '爆仓价 ' + price(m.liquidation_price));
+
+                const reasons = m.reasons || [];
+                setText('rc-top-risk', reasons.length ? reasons[0] : '全部指标在阈值内');
+                const reasonsEl = document.getElementById('rc-reasons');
+                if (reasonsEl) {
+                    const chipClass = (m.level === 'danger' || m.level === 'critical')
+                        ? 'rc-chip rc-chip-danger' : (m.level === 'watch' ? 'rc-chip rc-chip-warn' : 'rc-chip');
+                    reasonsEl.innerHTML = reasons.length
+                        ? reasons.map(function (item) {
+                            return '<span class="' + chipClass + '">' + esc(item) + '</span>';
+                        }).join('')
+                        : '<span class="rc-chip">全部指标在阈值内</span>';
+                }
+                const adviceEl = document.getElementById('rc-advice');
+                if (adviceEl) {
+                    adviceEl.innerHTML = (m.recommendations || []).length
+                        ? m.recommendations.map(function (item) {
+                            return '<span class="rc-chip">' + esc(item) + '</span>';
+                        }).join('')
+                        : '<span class="rc-chip">暂无建议</span>';
+                }
+            }
+
+            const riskOverviewDetail = document.getElementById('risk-overview-detail');
+            if (riskOverviewDetail) {
+                riskOverviewDetail.addEventListener('click', function () {
+                    if (window.__openRiskDrawer) window.__openRiskDrawer();
+                });
+            }
+
             let lastFingerprint = '';
             async function refreshMargin() {
                 try {
                     const res = await fetch('/api/margin_status', {headers: {'Accept': 'application/json'}});
                     if (!res.ok) return;
                     const m = await res.json();
+                    renderRiskOverview(m);
                     if (!m.available) {
                         setText('margin-level', '无数据');
                         setText('margin-subtitle', '监控状态文件缺失/损坏（查看 logs/margin_monitor.json 与 systemd margin-monitor）');
@@ -2432,8 +3454,9 @@
                             + '<td class="px-2 py-1.5 text-right">' + price(a.notional) + '</td>'
                             + '<td class="px-2 py-1.5 text-right ' + ((a.unrealized_pnl || 0) < 0 ? 'text-red-600' : 'text-green-600') + '">' + signed(a.unrealized_pnl, 0) + '</td>'
                             + '<td class="px-2 py-1.5 text-right">' + fmt(a.beta_contribution, 2) + '</td>'
+                            + '<td class="px-2 py-1.5 text-right ' + ((a.used_pct || 0) > 100 ? 'text-red-600' : ((a.used_pct || 0) > 80 ? 'text-yellow-600' : '')) + '">' + (a.used_pct === null || a.used_pct === undefined ? '—' : fmt(a.used_pct, 0) + '%') + '</td>'
                             + '<td class="px-2 py-1.5 ' + ((a.breaches || []).length ? 'text-red-600' : 'text-green-600') + '">' + ((a.breaches || []).length ? esc(a.breaches.join('; ')) : '正常') + '</td></tr>'
-                        ).join('') : '<tr><td colspan="5" class="px-2 py-4 text-center text-gray-500">暂无归因数据</td></tr>';
+                        ).join('') : '<tr><td colspan="6" class="px-2 py-4 text-center text-gray-500">暂无归因数据</td></tr>';
                     }
                     const stressBody = document.getElementById('margin-stress-body');
                     if (stressBody) {
@@ -2467,6 +3490,8 @@
             }
             setInterval(refreshMargin, 60000);
             refreshMargin();
+            loadRiskHistory(7);
+            setInterval(function () { loadRiskHistory(7); }, 300000);
         })();
         </script>
 
@@ -2645,6 +3670,7 @@
         </section>
 
         <!-- 摸顶策略模块 -->
+        <div id="dash-right-col" class="dash-col-right">
         <section id="top-section" class="mb-12 bg-gray-100 rounded-xl p-6 panel-section">
             <div class="mb-2">
                 <div class="flex items-center mb-1">
@@ -2801,6 +3827,8 @@
         </section>
 
         <!-- 原摸顶抄底策略模块（已拆分，保留旧ID隐藏） -->
+        </div>
+
         <section id="top-bottom-section" class="mb-12 bg-gray-100 rounded-xl p-6 panel-section strategy-hidden" aria-hidden="true">
             <div class="mb-6">
                 <div class="flex items-center mb-3">
