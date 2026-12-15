@@ -2352,7 +2352,6 @@ def check_file_updates():
                             'retained_record_count': 0,
                         })
                         data_storage._triangle_open_positions = _rebuild_triangle_open_positions(data_storage.triangle_data)
-                        data_storage.strategy_status['triangle'] = '运行'
 
                         data_storage.update_global_data()
                         new_records = json.dumps(data_storage.triangle_data, ensure_ascii=False, sort_keys=True)
@@ -2369,7 +2368,6 @@ def check_file_updates():
                     if new_data is not None:
                         old_snapshot = json.dumps(data_storage.lead_data, ensure_ascii=False, sort_keys=True)
                         data_storage.lead_data = new_data
-                        data_storage.strategy_status['lead'] = '运行'
                         data_storage.update_global_data()
                         new_snapshot = json.dumps(data_storage.lead_data, ensure_ascii=False, sort_keys=True)
                         if old_snapshot != new_snapshot:
@@ -2626,9 +2624,9 @@ global_data = {
     'bottom_top_data': bottom_top_file_data,
     'spot_data': spot_file_data,
     'strategy_status': {
-        'lead': '运行',
-        'triangle': '运行',
-        'arbitrage': '运行',
+        'lead': '空仓',
+        'triangle': '暂停',
+        'arbitrage': '暂停',
         'top': (bottom_top_file_data.get('top') or {}).get('status', '持仓'),
         'spot': spot_file_data.get('status', '清仓'),
     },
