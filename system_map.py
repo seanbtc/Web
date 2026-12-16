@@ -14,7 +14,7 @@ from __future__ import annotations
 from collections import Counter
 
 SCHEMA_VERSION = 1
-UPDATED_AT = '2026-12-15'
+UPDATED_AT = '2026-12-16'
 
 STATUS_LABELS = {
     'live': '已上线',
@@ -138,8 +138,8 @@ LAYERS = [
             {'id': 'tradesync', 'name': 'TradeSync', 'status': 'live', 'service': 'tradesync',
              'desc': '下单网关 / 账号路由', 'caps': ['Binance/Bybit/OKX/Bitget']},
             {'id': 'autodca', 'name': 'AutoDCA', 'status': 'live', 'service': 'autodca',
-             'desc': 'Alpha 抄底定投（2026-12-10 改名+加 Alpha 闸门）：BTCUSDC，Alpha≤0.20 且 AHR999<0.45 且价格<50,000 每日20:00检查，剩余目标2%/次，目标0.9 BTC（已买0.674），83,430 全仓止盈',
-             'caps': ['Alpha≤0.20', 'AHR999<0.45', '价格<50,000', 'BTCUSDC', '目标0.9 BTC', '83,430 全仓止盈']},
+             'desc': 'Alpha 抄底定投已暂停（2026-12-16）：计划已从 plans.csv 移除，不再检查/买入；BTCUSDC 持仓 0.695 BTC 与 83,430 全仓止盈保留（原条件 Alpha≤0.20 且 AHR999<0.45 且价格<50,000）',
+             'caps': ['已暂停（2026-12-16）', 'BTCUSDC 0.695 BTC 持仓保留', '83,430 全仓止盈', '不再自动买入']},
             {'id': 'web', 'name': 'Web 面板', 'status': 'live', 'service': 'web',
              'desc': '本页所在：交易/帖子/盈亏/系统骨架/博客；头部 AHR999 + F&G 恐惧贪婪指数 + 200MA 牛熊分界线；策略健康 long/short 合并对照；摸顶摸底模块展示 Alpha 抄底定投仓位（BTCUSDC，历史成本口径）；现货/摸底数据分文件（spot_trades / bottom_top_trades）；仓位健康卡片（保证金监控只读投影）',
              'caps': ['登录门禁', 'AHR999 估值', 'F&G 恐惧贪婪指数', '200MA 牛熊线', '摸顶摸底盈亏', 'Alpha 抄底定投仓位', '现货/摸底数据分文件', '仓位健康卡片']},
