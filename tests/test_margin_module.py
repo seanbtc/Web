@@ -159,6 +159,19 @@ def test_load_margin_state_projects_report(tmp_path, monkeypatch):
     assert view['clusters']['net_beta'] == pytest.approx(1.3115)
     assert view['beta_breakdown'][0]['name'] == 'spot'
     assert view['attribution'][1]['used_pct'] == pytest.approx(36.67, abs=0.01)
+    # 2026-12-17：实际数量 + 浮亏折算（金额/BTC/浮亏前权益占比）
+    assert view['unrealized_pnl'] == pytest.approx(-2809.47)
+    assert view['pre_loss_equity'] == pytest.approx(70928.12 + 2809.47)
+    assert view['pnl_btc_equiv'] == pytest.approx(-2809.47 / 64780.1, abs=1e-6)
+    assert view['pnl_equity_pct'] == pytest.approx(-2809.47 / (70928.12 + 2809.47) * 100, abs=0.02)
+    assert view['position_entry_avg'] == pytest.approx(
+        (0.2263 * 72934.44 + 0.168 * 70541.85) / (0.2263 + 0.168), abs=0.02
+    )
+    assert view['breakeven_pct'] == pytest.approx(
+        (view['position_entry_avg'] / 64780.1 - 1) * 100, abs=0.02
+    )
+    assert view['attribution'][1]['qty'] == pytest.approx(0.2263)
+    assert view['attribution'][1]['pnl_btc_equiv'] == pytest.approx(-1835.62 / 64780.1, abs=1e-6)
 
 
 def test_load_margin_state_stale_when_old(tmp_path, monkeypatch):
@@ -201,6 +214,9 @@ def test_index_contains_margin_section(client, tmp_path, monkeypatch):
     assert '/api/margin_status' in html
     assert '持仓 PnL' in html
     assert 'Alpha规则V2' in html
+    assert '净 BTC 持仓' in html
+    assert '浮亏折算' in html
+    assert 'id="rc-pnl-conv"' in html
     assert 'AHR(BTCUSD1)' not in html
     assert 'margin-stress-ahr-body' not in html
     assert 'AHR999 剩余全部加仓后的压力表' not in html

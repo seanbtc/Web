@@ -3855,6 +3855,8 @@ def load_margin_state():
         'stress_ahr_filled': [], 'attribution': [], 'sentiment': None, 'income': None,
         'trend': {}, 'var': None, 'episodes': [], 'recommendations': [], 'reasons': [],
         'btc_collateral': None, 'net_btc_delta': None,
+        'unrealized_pnl': None, 'pnl_btc_equiv': None, 'pre_loss_equity': None,
+        'pnl_equity_pct': None, 'position_entry_avg': None, 'breakeven_pct': None,
         'maintenance_margin_account': None, 'maintenance_margin_tiered': None,
         'drawdown': {}, 'drawdown_level': 'unknown', 'drawdown_label': '—',
         'clusters': {}, 'beta_breakdown': [],
@@ -3901,6 +3903,39 @@ def load_margin_state():
             'leverage': _margin_num(row.get('leverage')),
         })
 
+    btc_price_val = _margin_num(metrics.get('btc_price'))
+    equity_val = _margin_num(metrics.get('equity'))
+    unrealized_total = round(sum(
+        float(p.get('unrealized_pnl')) for p in positions
+        if p.get('unrealized_pnl') is not None
+    ), 4)
+    pre_loss_equity = (
+        round(equity_val - unrealized_total, 4) if equity_val is not None else None
+    )
+    pnl_btc_equiv = (
+        round(unrealized_total / btc_price_val, 8)
+        if btc_price_val else None
+    )
+    pnl_equity_pct = (
+        round(unrealized_total / pre_loss_equity * 100.0, 2)
+        if pre_loss_equity else None
+    )
+    long_qty_total = 0.0
+    long_cost_total = 0.0
+    for pos in positions:
+        pos_qty = pos.get('qty') or 0.0
+        pos_entry = pos.get('entry') or 0.0
+        if str(pos.get('side') or '').upper() == 'LONG' and pos_qty > 0 and pos_entry > 0:
+            long_qty_total += pos_qty
+            long_cost_total += pos_qty * pos_entry
+    position_entry_avg = (
+        round(long_cost_total / long_qty_total, 4) if long_qty_total else None
+    )
+    breakeven_pct = (
+        round((position_entry_avg / btc_price_val - 1.0) * 100.0, 2)
+        if position_entry_avg and btc_price_val else None
+    )
+
     def _stress_rows(rows):
         out = []
         for row in rows or []:
@@ -3934,12 +3969,21 @@ def load_margin_state():
         used_pct = None
         if notional is not None and max_notional:
             used_pct = round(notional / max_notional * 100.0, 2)
+        item_pnl = _margin_num(item.get('unrealized_pnl'))
         attribution.append({
             'name': item.get('name') or '',
             'symbols': item.get('symbols') or [],
             'qty': _margin_num(item.get('qty')),
             'notional': notional,
-            'unrealized_pnl': _margin_num(item.get('unrealized_pnl')),
+            'unrealized_pnl': item_pnl,
+            'pnl_btc_equiv': (
+                round(item_pnl / btc_price_val, 8)
+                if item_pnl is not None and btc_price_val else None
+            ),
+            'pnl_equity_pct': (
+                round(item_pnl / pre_loss_equity * 100.0, 2)
+                if item_pnl is not None and pre_loss_equity else None
+            ),
             'margin_est': _margin_num(item.get('margin_est')),
             'beta_contribution': _margin_num(item.get('beta_contribution')),
             'breaches': item.get('breaches') or [],
@@ -3992,6 +4036,7 @@ def load_margin_state():
         {
             'name': item.get('name') or '',
             'beta': item.get('beta_contribution'),
+            'qty': item.get('qty'),
             'notional': item.get('notional'),
             'unrealized_pnl': item.get('unrealized_pnl'),
             'direction': 'long' if (item.get('beta_contribution') or 0) >= 0 else 'short',
@@ -4040,6 +4085,12 @@ def load_margin_state():
         'reasons': risk.get('reasons') or [],
         'btc_collateral': _margin_num(metrics.get('btc_collateral')),
         'net_btc_delta': _margin_num(metrics.get('net_btc_delta')),
+        'unrealized_pnl': unrealized_total,
+        'pnl_btc_equiv': pnl_btc_equiv,
+        'pre_loss_equity': pre_loss_equity,
+        'pnl_equity_pct': pnl_equity_pct,
+        'position_entry_avg': position_entry_avg,
+        'breakeven_pct': breakeven_pct,
         'drawdown': drawdown,
         'drawdown_level': drawdown_level,
         'drawdown_label': drawdown_label,
