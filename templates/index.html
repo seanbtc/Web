@@ -2265,6 +2265,13 @@
         .rc-pnl-equity { height: 100%; background: #22c55e; }
         .rc-pnl-loss { height: 100%; background: #ef4444; }
         .rc-pnl-sub { margin-top: 0.25rem; font-size: 0.58rem; color: #64748b; font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .rc-asset-chart { margin-top: 0.55rem; padding: 0.45rem 0.55rem; border: 1px solid #e2e8f0; border-radius: 0.6rem; background: #f8fafc; }
+        .rc-asset-note { color: #64748b; font-size: 0.58rem; font-variant-numeric: tabular-nums; white-space: nowrap; }
+        .rc-asset-canvas { position: relative; height: 155px; margin-top: 0.25rem; }
+        .rc-asset-legend { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.15rem 0.55rem; margin-top: 0.25rem; font-size: 0.58rem; color: #475569; font-variant-numeric: tabular-nums; }
+        .rc-asset-legend-row { display: flex; align-items: center; justify-content: space-between; gap: 0.35rem; min-width: 0; }
+        .rc-asset-legend-row .rc-asset-name { display: inline-flex; align-items: center; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .rc-asset-legend-row strong { font-weight: 700; white-space: nowrap; }
         .rc-value-warn { color: #b45309 !important; }
         .rc-value-danger { color: #b91c1c !important; }
         .rc-value-ok { color: #15803d !important; }
@@ -2523,6 +2530,14 @@
                             <div id="rc-pnl-loss-fill" class="rc-pnl-loss" style="width:0%"></div>
                         </div>
                         <div class="rc-pnl-sub" id="rc-pnl-sub">—</div>
+                    </div>
+                    <div class="rc-asset-chart" id="rc-asset-chart-wrap">
+                        <div class="rc-pnl-head">
+                            <span>资产 / 仓位结构（USD，含稳定币正/负项与浮亏）</span>
+                            <span id="rc-asset-total" class="rc-asset-note">—</span>
+                        </div>
+                        <div class="rc-asset-canvas"><canvas id="rcAssetChart"></canvas></div>
+                        <div class="rc-asset-legend" id="rc-asset-legend"></div>
                     </div>
                 </div>
 
@@ -3040,6 +3055,7 @@
             const riskChipState = document.getElementById('risk-chip-state');
             let rcGaugeChart = null;
             let rcTrendChart = null;
+            let rcAssetChart = null;
             let rcHistoryPoints = [];
             function rcClassFor(level) {
                 return ['ok', 'watch', 'danger', 'critical'].indexOf(level) >= 0 ? level : 'na';
@@ -3247,6 +3263,109 @@
                     }
                 }
             }
+            function renderRcAssetChart(m) {
+                m = m || {};
+                const canvas = document.getElementById('rcAssetChart');
+                const legend = document.getElementById('rc-asset-legend');
+                const note = document.getElementById('rc-asset-total');
+                const items = [];
+                (m.attribution || []).forEach(function (a, index) {
+                    const value = Number(a.notional || 0);
+                    if (!isFinite(value) || value === 0) return;
+                    items.push({
+                        name: rcDisplayName(a.name),
+                        value: value,
+                        detail: fmt(a.qty || 0, 4) + ' BTC',
+                        color: rcExposureColor(index)
+                    });
+                });
+                (m.stable_assets || []).forEach(function (s) {
+                    const value = Number(s.usd_value || 0);
+                    if (!isFinite(value) || value === 0) return;
+                    items.push({
+                        name: s.asset,
+                        value: value,
+                        detail: signed(s.balance, 4) + ' ' + s.asset,
+                        color: value < 0 ? '#ef4444' : '#22c55e'
+                    });
+                });
+                if (rcHasValue(m.unrealized_pnl) && Number(m.unrealized_pnl) !== 0) {
+                    items.push({
+                        name: '未实现浮亏',
+                        value: Number(m.unrealized_pnl),
+                        detail: rcHasValue(m.pnl_btc_equiv) ? ('≈ ' + fmt(m.pnl_btc_equiv, 4) + ' BTC') : '',
+                        color: '#f97316'
+                    });
+                }
+                if (legend) {
+                    legend.innerHTML = items.map(function (item) {
+                        const signCls = item.value < 0 ? ' text-red-600' : '';
+                        return '<div class="rc-asset-legend-row"><span class="rc-asset-name"><i class="rc-dot" style="background:' + item.color + '"></i>' + esc(item.name)
+                            + (item.detail ? ' <span style="color:#94a3b8">' + esc(item.detail) + '</span>' : '') + '</span>'
+                            + '<strong class="' + signCls + '">' + signed(item.value, 0) + '</strong></div>';
+                    }).join('');
+                }
+                if (note) {
+                    if (!items.length) {
+                        note.textContent = '—';
+                    } else {
+                        const positives = items.filter(function (x) { return x.value > 0; }).reduce(function (sum, x) { return sum + x.value; }, 0);
+                        const negatives = items.filter(function (x) { return x.value < 0; }).reduce(function (sum, x) { return sum + x.value; }, 0);
+                        note.textContent = '正项 ' + signed(positives, 0) + ' · 负项 ' + signed(negatives, 0);
+                    }
+                }
+                if (!canvas || typeof Chart === 'undefined') return;
+                if (!items.length) {
+                    if (rcAssetChart) { rcAssetChart.destroy(); rcAssetChart = null; }
+                    return;
+                }
+                const chartData = {
+                    labels: items.map(function (x) { return x.name; }),
+                    datasets: [{
+                        data: items.map(function (x) { return x.value; }),
+                        backgroundColor: items.map(function (x) { return x.color; }),
+                        borderRadius: 4,
+                        barThickness: 12,
+                    }],
+                };
+                const options = {
+                    indexAxis: 'y',
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { display: false },
+                        tooltip: {
+                            callbacks: {
+                                label: function (ctx) {
+                                    const item = items[ctx.dataIndex] || {};
+                                    const val = Number(ctx.parsed.x || 0);
+                                    return (val >= 0 ? '+' : '') + '$' + fmt(val, 0) + (item.detail ? ' · ' + item.detail : '');
+                                }
+                            }
+                        }
+                    },
+                    scales: {
+                        x: {
+                            grid: { color: 'rgba(148,163,184,0.18)' },
+                            ticks: {
+                                color: '#64748b', font: { size: 9 },
+                                callback: function (v) {
+                                    const n = Number(v);
+                                    return Math.abs(n) >= 1000 ? (n / 1000).toFixed(0) + 'k' : String(v);
+                                }
+                            }
+                        },
+                        y: { grid: { display: false }, ticks: { color: '#475569', font: { size: 9 } } }
+                    }
+                };
+                if (rcAssetChart) {
+                    rcAssetChart.data = chartData;
+                    rcAssetChart.options = options;
+                    rcAssetChart.update('none');
+                } else {
+                    rcAssetChart = new Chart(canvas.getContext('2d'), { type: 'bar', data: chartData, options: options });
+                }
+            }
             function renderRcStress(m) {
                 const host = document.getElementById('rc-stress');
                 if (!host) return;
@@ -3339,6 +3458,7 @@
                     setText('rc-top-risk', '—');
                     setText('rc-pnl-value', '—');
                     setText('rc-pnl-sub', '—');
+                    renderRcAssetChart({});
                     const reasonsEl = document.getElementById('rc-reasons');
                     if (reasonsEl) reasonsEl.innerHTML = '<span class="rc-chip">无数据</span>';
                     const adviceEl = document.getElementById('rc-advice');
@@ -3388,6 +3508,7 @@
                 renderRcExposure(m);
                 renderRcStress(m);
                 renderRcPnl(m);
+                renderRcAssetChart(m);
 
                 rcSetValue('rc-equity', price(m.equity));
                 setText('rc-equity-sub', '可用 ' + price(m.available_balance));

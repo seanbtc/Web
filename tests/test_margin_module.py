@@ -230,6 +230,8 @@ def test_index_contains_margin_section(client, tmp_path, monkeypatch):
     assert '净 BTC 持仓' in html
     assert '浮亏折算' in html
     assert 'id="rc-pnl-conv"' in html
+    assert 'id="rcAssetChart"' in html
+    assert '资产 / 仓位结构' in html
     assert '含稳定币正/负余额' in html
     assert 'USDT' in html and 'USDC' in html
     assert '负资产' in html
