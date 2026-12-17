@@ -14,7 +14,7 @@ from __future__ import annotations
 from collections import Counter
 
 SCHEMA_VERSION = 1
-UPDATED_AT = '2026-12-16'
+UPDATED_AT = '2026-12-17'
 
 STATUS_LABELS = {
     'live': '已上线',
@@ -196,10 +196,10 @@ LAYERS = [
              'desc': 'um short 腿实例（独立 data_dir；watchdog 关闭防双份巡检推送）', 'caps': ['钉钉 fact-only', 'AI 告警复核（降噪）']},
             {'id': 'margin_monitor', 'name': '保证金监控 v2', 'status': 'live',
              'systemd': 'margin-monitor',
-             'desc': 'UM 账户杠杆/保证金率/分层维持保证金/分层爆仓价/压力表/VaR/策略归因/F&G 节流建议监控（只读，systemd 守护，钉钉分级告警；Web 首页全宽风险总览 + 明细抽屉；不对 AHR999/合并仓位做任何操作）',
+             'desc': 'UM 账户杠杆/保证金率/分层维持保证金/分层爆仓价/压力表/VaR/策略归因/F&G 情绪参考监控（只读，systemd 守护，钉钉分级告警；Web 首页全宽风险总览 + 明细抽屉；按账户实际持仓与当前策略 Alpha规则V2/现货归因，不自动调仓）',
              'caps': ['首页风险总览', '权益回撤/日盈亏', 'BTC 多空簇 beta', '合约/总敞口杠杆', '权益 beta（含 BTC 抵押双杀）',
-                      '分层维持保证金', '二分爆仓价', '40k/35k/30k 压力表', 'AHR 加仓情景',
-                      '历史 VaR/CVaR', '策略归因/预算', 'F&G 节流建议', '心跳/历史/日报']},
+                      '分层维持保证金', '二分爆仓价', '40k/35k/30k 压力表', '当前策略归因（Alpha规则V2/现货）',
+                      '历史 VaR/CVaR', '策略归因/预算', 'F&G 情绪参考', '心跳/历史/日报']},
             {'id': 'strategy_health', 'name': '策略健康页', 'status': 'live',
              'desc': 'Sentinel M1–M5：参数一致性 / 开仓对齐 / 分布健康 / 维护建议（只读；long/short 合并为一张对照表；看板「策略模块」区块内切换，独立页保留）',
              'caps': ['登录门禁', '策略模块区切换', 'L/S 合并对照']},
