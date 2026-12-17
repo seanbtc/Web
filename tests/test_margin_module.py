@@ -24,6 +24,10 @@ def _auth_env(monkeypatch):
     monkeypatch.setenv('WEB_LOGIN_USERNAME', 'admin')
     monkeypatch.setenv('WEB_LOGIN_PASSWORD', 'test123')
     monkeypatch.delenv('WEB_LOGIN_PASSWORD_SHA256', raising=False)
+    monkeypatch.setattr(web, 'load_spot_data', lambda strict=False: {
+        'status': '清仓', 'position_avg_price': 0.0, 'position_quantity': 0.0,
+        'position_status': '现货', 'position_symbol': 'BTCUSDT', 'trade_records': [],
+    })
     web._login_failures.clear()
     yield
     web._login_failures.clear()
@@ -187,6 +191,29 @@ def test_load_margin_state_projects_report(tmp_path, monkeypatch):
     assert view['stable_net'] == pytest.approx(9832.73)
 
 
+def test_load_margin_state_includes_spot_unrealized_pnl(tmp_path, monkeypatch):
+    _write_state(tmp_path, monkeypatch)
+    monkeypatch.setattr(web, 'load_spot_data', lambda strict=False: {
+        'status': '满仓', 'position_avg_price': 80807.0,
+        'position_quantity': 1.20952525, 'trade_records': [],
+    })
+    view = web.load_margin_state()
+    spot_expected = round((64780.1 - 80807.0) * 1.20952525, 4)
+    assert view['futures_unrealized_pnl'] == pytest.approx(-2809.47)
+    assert view['spot_unrealized_pnl'] == pytest.approx(spot_expected, abs=0.02)
+    assert view['unrealized_pnl'] == pytest.approx(-2809.47 + spot_expected, abs=0.02)
+    assert view['spot_cost_basis'] == pytest.approx(1.20952525 * 80807.0, abs=0.05)
+    assert view['spot_unrealized_pct'] == pytest.approx(
+        spot_expected / (1.20952525 * 80807.0) * 100, abs=0.05
+    )
+    assert view['spot_breakeven_pct'] == pytest.approx((80807.0 / 64780.1 - 1) * 100, abs=0.05)
+    assert view['spot_pnl_btc_equiv'] == pytest.approx(spot_expected / 64780.1, abs=1e-6)
+    spot_row = next(item for item in view['attribution'] if item['name'] == 'spot')
+    assert spot_row['unrealized_pnl'] == pytest.approx(spot_expected, abs=0.02)
+    assert spot_row['pnl_pct_basis'] == 'cost'
+    assert spot_row['pnl_equity_pct'] == pytest.approx(view['spot_unrealized_pct'], abs=0.02)
+
+
 def test_load_margin_state_stale_when_old(tmp_path, monkeypatch):
     _write_state(tmp_path, monkeypatch,
                  state_ts=time.time() - 900,
@@ -230,6 +257,8 @@ def test_index_contains_margin_section(client, tmp_path, monkeypatch):
     assert '净 BTC 持仓' in html
     assert '浮亏折算' in html
     assert 'id="rc-pnl-conv"' in html
+    assert 'id="rc-pnl-spot-text"' in html
+    assert '现货浮亏' in html
     assert 'id="rcAssetChart"' in html
     assert '资产 / 仓位结构' in html
     assert '含稳定币正/负余额' in html

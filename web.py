@@ -3856,8 +3856,12 @@ def load_margin_state():
         'stress_ahr_filled': [], 'attribution': [], 'sentiment': None, 'income': None,
         'trend': {}, 'var': None, 'episodes': [], 'recommendations': [], 'reasons': [],
         'btc_collateral': None, 'net_btc_delta': None,
-        'unrealized_pnl': None, 'pnl_btc_equiv': None, 'pre_loss_equity': None,
-        'pnl_equity_pct': None, 'position_entry_avg': None, 'breakeven_pct': None,
+        'unrealized_pnl': None, 'futures_unrealized_pnl': None, 'spot_unrealized_pnl': None,
+        'pnl_btc_equiv': None, 'futures_pnl_btc_equiv': None, 'spot_pnl_btc_equiv': None,
+        'pre_loss_equity': None, 'pnl_equity_pct': None, 'futures_pnl_equity_pct': None,
+        'position_entry_avg': None, 'breakeven_pct': None,
+        'spot_cost_avg_price': None, 'spot_cost_basis': None,
+        'spot_unrealized_pct': None, 'spot_breakeven_pct': None,
         'stable_assets': [], 'stable_net': None,
         'maintenance_margin_account': None, 'maintenance_margin_tiered': None,
         'drawdown': {}, 'drawdown_level': 'unknown', 'drawdown_label': '—',
@@ -3907,21 +3911,53 @@ def load_margin_state():
 
     btc_price_val = _margin_num(metrics.get('btc_price'))
     equity_val = _margin_num(metrics.get('equity'))
-    unrealized_total = round(sum(
+    futures_unrealized = round(sum(
         float(p.get('unrealized_pnl')) for p in positions
         if p.get('unrealized_pnl') is not None
     ), 4)
+    try:
+        spot_trade_data = load_spot_data() or {}
+    except Exception:
+        spot_trade_data = {}
+    try:
+        spot_avg_price = float(spot_trade_data.get('position_avg_price'))
+    except (TypeError, ValueError):
+        spot_avg_price = None
+    if spot_avg_price is not None:
+        spot_avg_price = round(spot_avg_price, 4)
+    spot_status = str(spot_trade_data.get('status') or '').strip()
+    try:
+        spot_qty_live = float(metrics.get('btc_collateral'))
+    except (TypeError, ValueError):
+        spot_qty_live = 0.0
+    spot_cost_basis = None
+    spot_unrealized = None
+    spot_unrealized_pct = None
+    spot_breakeven_pct = None
+    spot_pnl_btc_equiv = None
+    if (spot_status != '清仓' and spot_avg_price and spot_avg_price > 0
+            and spot_qty_live > 0 and btc_price_val):
+        spot_cost_basis = round(spot_qty_live * spot_avg_price, 2)
+        spot_unrealized = round((btc_price_val - spot_avg_price) * spot_qty_live, 4)
+        if spot_cost_basis:
+            spot_unrealized_pct = round(spot_unrealized / spot_cost_basis * 100.0, 2)
+        spot_breakeven_pct = round((spot_avg_price / btc_price_val - 1.0) * 100.0, 2)
+        spot_pnl_btc_equiv = round(spot_unrealized / btc_price_val, 8)
+    total_unrealized = round(futures_unrealized + (spot_unrealized or 0.0), 4)
     pre_loss_equity = (
-        round(equity_val - unrealized_total, 4) if equity_val is not None else None
+        round(equity_val - futures_unrealized, 4) if equity_val is not None else None
+    )
+    futures_pnl_btc_equiv = (
+        round(futures_unrealized / btc_price_val, 8) if btc_price_val else None
     )
     pnl_btc_equiv = (
-        round(unrealized_total / btc_price_val, 8)
-        if btc_price_val else None
+        round(total_unrealized / btc_price_val, 8) if btc_price_val else None
     )
     pnl_equity_pct = (
-        round(unrealized_total / pre_loss_equity * 100.0, 2)
+        round(futures_unrealized / pre_loss_equity * 100.0, 2)
         if pre_loss_equity else None
     )
+    futures_pnl_equity_pct = pnl_equity_pct
     long_qty_total = 0.0
     long_cost_total = 0.0
     for pos in positions:
@@ -3971,21 +4007,34 @@ def load_margin_state():
         used_pct = None
         if notional is not None and max_notional:
             used_pct = round(notional / max_notional * 100.0, 2)
-        item_pnl = _margin_num(item.get('unrealized_pnl'))
+        name = item.get('name') or ''
+        raw_pnl = _margin_num(item.get('unrealized_pnl'))
+        if name == 'spot' and spot_unrealized is not None:
+            # 现货浮亏按现货模块成本均价（position_avg_price）与账户实际 BTC 数量折算。
+            item_pnl = spot_unrealized
+            row_pnl_btc = spot_pnl_btc_equiv
+            row_pnl_pct = spot_unrealized_pct
+            row_pct_basis = 'cost'
+        else:
+            item_pnl = raw_pnl
+            row_pnl_btc = (
+                round(item_pnl / btc_price_val, 8)
+                if item_pnl is not None and btc_price_val else None
+            )
+            row_pnl_pct = (
+                round(item_pnl / pre_loss_equity * 100.0, 2)
+                if item_pnl is not None and pre_loss_equity else None
+            )
+            row_pct_basis = 'equity'
         attribution.append({
-            'name': item.get('name') or '',
+            'name': name,
             'symbols': item.get('symbols') or [],
             'qty': _margin_num(item.get('qty')),
             'notional': notional,
             'unrealized_pnl': item_pnl,
-            'pnl_btc_equiv': (
-                round(item_pnl / btc_price_val, 8)
-                if item_pnl is not None and btc_price_val else None
-            ),
-            'pnl_equity_pct': (
-                round(item_pnl / pre_loss_equity * 100.0, 2)
-                if item_pnl is not None and pre_loss_equity else None
-            ),
+            'pnl_btc_equiv': row_pnl_btc,
+            'pnl_equity_pct': row_pnl_pct,
+            'pnl_pct_basis': row_pct_basis,
             'margin_est': _margin_num(item.get('margin_est')),
             'beta_contribution': _margin_num(item.get('beta_contribution')),
             'breaches': item.get('breaches') or [],
@@ -4109,12 +4158,21 @@ def load_margin_state():
         'reasons': risk.get('reasons') or [],
         'btc_collateral': _margin_num(metrics.get('btc_collateral')),
         'net_btc_delta': _margin_num(metrics.get('net_btc_delta')),
-        'unrealized_pnl': unrealized_total,
+        'unrealized_pnl': total_unrealized,
+        'futures_unrealized_pnl': futures_unrealized,
+        'spot_unrealized_pnl': spot_unrealized,
         'pnl_btc_equiv': pnl_btc_equiv,
+        'futures_pnl_btc_equiv': futures_pnl_btc_equiv,
+        'spot_pnl_btc_equiv': spot_pnl_btc_equiv,
         'pre_loss_equity': pre_loss_equity,
         'pnl_equity_pct': pnl_equity_pct,
+        'futures_pnl_equity_pct': futures_pnl_equity_pct,
         'position_entry_avg': position_entry_avg,
         'breakeven_pct': breakeven_pct,
+        'spot_cost_avg_price': spot_avg_price if spot_cost_basis is not None else None,
+        'spot_cost_basis': spot_cost_basis,
+        'spot_unrealized_pct': spot_unrealized_pct,
+        'spot_breakeven_pct': spot_breakeven_pct,
         'stable_assets': stable_assets,
         'stable_net': stable_net,
         'drawdown': drawdown,
