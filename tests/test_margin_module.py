@@ -199,7 +199,11 @@ def test_index_contains_margin_section(client, tmp_path, monkeypatch):
     html = client.get('/').get_data(as_text=True)
     assert '仓位健康' in html
     assert '/api/margin_status' in html
-    assert 'AHR999 剩余全部加仓后的压力表' in html
+    assert '持仓 PnL' in html
+    assert 'Alpha规则V2' in html
+    assert 'AHR(BTCUSD1)' not in html
+    assert 'margin-stress-ahr-body' not in html
+    assert 'AHR999 剩余全部加仓后的压力表' not in html
     # 2026-11-17：仓位健康改为“头部入口 + 抽屉”，不得再作为主看板栅格项；
     # 旧实现 grid-row: 5 会挤压策略面板（1280 宽时 lead 仅 31px）。
     assert 'id="risk-drawer"' in html
