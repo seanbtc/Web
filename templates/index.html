@@ -2262,7 +2262,7 @@
         .rc-pnl-sub { margin-top: 0.25rem; font-size: 0.58rem; color: #64748b; font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
         .rc-asset-chart { margin-top: 0.55rem; padding: 0.45rem 0.55rem; border: 1px solid #e2e8f0; border-radius: 0.6rem; background: #f8fafc; }
         .rc-asset-note { color: #64748b; font-size: 0.58rem; font-variant-numeric: tabular-nums; white-space: nowrap; }
-        .rc-asset-canvas { position: relative; height: 155px; margin-top: 0.25rem; }
+        .rc-asset-canvas { position: relative; height: 195px; margin-top: 0.35rem; }
         .rc-asset-legend { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.15rem 0.55rem; margin-top: 0.25rem; font-size: 0.58rem; color: #475569; font-variant-numeric: tabular-nums; }
         .rc-asset-legend-row { display: flex; align-items: center; justify-content: space-between; gap: 0.35rem; min-width: 0; }
         .rc-asset-legend-row .rc-asset-name { display: inline-flex; align-items: center; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -2453,7 +2453,6 @@
                     </button>
                 </div>
             </div>
-            <div id="rc-summary" class="rc-summary">正在加载仓位风险数据…</div>
 
             <div class="rc-grid">
                 <div class="rc-card rc-gauge-card">
@@ -2478,20 +2477,7 @@
                             <div class="rc-hero-label">净 BTC 持仓</div>
                             <div id="rc-net-beta" class="rc-hero-value">—</div>
                         </div>
-                        <div class="rc-hero-side">
-                            <span id="rc-long-beta" class="rc-beta-chip rc-beta-long">多 —</span>
-                            <span id="rc-short-beta" class="rc-beta-chip rc-beta-short">空 —</span>
-                        </div>
-                    </div>
-                    <div class="rc-exposure">
-                        <div id="rc-exposure-track" class="rc-exposure-track">
-                            <div id="rc-exposure-fill" class="rc-exposure-fill"></div>
-                            <div id="rc-exposure-marker" class="rc-exposure-marker"></div>
-                        </div>
-                        <div class="rc-exposure-axis">
-                            <span>0</span><span>1.5 BTC</span><span>2.0</span><span>2.5</span>
-                        </div>
-                        <div id="rc-exposure-legend" class="rc-exposure-legend"></div>
+                        <div class="rc-hero-side" id="rc-hero-chips"></div>
                     </div>
                     <div class="rc-metrics">
                         <div class="rc-metric">
@@ -2515,36 +2501,12 @@
                             <div id="rc-liq-sub" class="rc-metric-sub">爆仓价 —</div>
                         </div>
                     </div>
-                    <div class="rc-pnl-conv" id="rc-pnl-conv">
-                        <div class="rc-pnl-head">
-                            <span>浮亏折算（合约 + 现货）</span>
-                            <strong id="rc-pnl-value">—</strong>
-                        </div>
-                        <div class="rc-pnl-sub" id="rc-pnl-sub">—</div>
-                        <div class="rc-pnl-head" style="margin-top:0.32rem">
-                            <span>合约浮亏 / 保证金权益</span>
-                            <span id="rc-pnl-futures-text" class="rc-asset-note">—</span>
-                        </div>
-                        <div class="rc-pnl-track" title="合约浮动亏损占浮亏前保证金权益">
-                            <div id="rc-pnl-equity-fill" class="rc-pnl-equity" style="width:100%"></div>
-                            <div id="rc-pnl-loss-fill" class="rc-pnl-loss" style="width:0%"></div>
-                        </div>
-                        <div class="rc-pnl-head" style="margin-top:0.32rem">
-                            <span>现货浮亏 / 现货成本</span>
-                            <span id="rc-pnl-spot-text" class="rc-asset-note">—</span>
-                        </div>
-                        <div class="rc-pnl-track" title="现货浮动亏损占现货成本（按现货模块均价）">
-                            <div id="rc-pnl-spot-value-fill" class="rc-pnl-equity" style="width:100%"></div>
-                            <div id="rc-pnl-spot-loss-fill" class="rc-pnl-loss" style="width:0%"></div>
-                        </div>
-                    </div>
                     <div class="rc-asset-chart" id="rc-asset-chart-wrap">
                         <div class="rc-pnl-head">
-                            <span>资产 / 仓位结构（USD，含稳定币正/负项与浮亏）</span>
+                            <span>资产 / 仓位结构（USD）</span>
                             <span id="rc-asset-total" class="rc-asset-note">—</span>
                         </div>
                         <div class="rc-asset-canvas"><canvas id="rcAssetChart"></canvas></div>
-                        <div class="rc-asset-legend" id="rc-asset-legend"></div>
                     </div>
                 </div>
 
@@ -3175,173 +3137,69 @@
                 }
             }
             function renderRcExposure(m) {
-                const items = (m.beta_breakdown && m.beta_breakdown.length)
-                    ? m.beta_breakdown
-                    : (m.attribution || []).map(function (item) {
-                        return {
-                            name: item.name, qty: item.qty, notional: item.notional,
-                            unrealized_pnl: item.unrealized_pnl,
-                            beta: item.beta_contribution,
-                            direction: (item.beta_contribution || 0) >= 0 ? 'long' : 'short'
-                        };
-                    });
-                const longs = [];
-                const shorts = [];
-                (items || []).forEach(function (item) {
-                    const qty = Number(item.qty || 0);
-                    if (!item.name || !isFinite(qty) || qty === 0) return;
-                    const bucket = (qty < 0 || item.direction === 'short') ? shorts : longs;
-                    bucket.push({
-                        name: item.name,
-                        qty: Math.abs(qty),
-                        notional: Number(item.notional || 0),
-                        pnl: Number(item.unrealized_pnl || 0),
-                        isShort: qty < 0 || item.direction === 'short'
-                    });
+                m = m || {};
+                const positions = (m.attribution || []).filter(function (item) {
+                    return item && item.name && Number(item.qty || 0) !== 0;
                 });
-                const longQty = longs.reduce(function (sum, item) { return sum + item.qty; }, 0);
-                const shortQty = shorts.reduce(function (sum, item) { return sum + item.qty; }, 0);
-                const netQty = rcHasValue(m.net_btc_delta) ? Number(m.net_btc_delta) : (longQty - shortQty);
-                const scaleMax = 2.5;
-                const fill = document.getElementById('rc-exposure-fill');
-                if (fill) {
-                    fill.innerHTML = '';
-                    fill.style.width = Math.min(100, Math.max(0, longQty / scaleMax * 100)) + '%';
-                    longs.forEach(function (item, index) {
-                        const seg = document.createElement('div');
-                        seg.className = 'rc-exposure-seg';
-                        seg.style.width = (longQty > 0 ? (item.qty / longQty * 100) : 0) + '%';
-                        seg.style.background = rcExposureColor(index);
-                        seg.title = rcDisplayName(item.name) + ' ' + fmt(item.qty, 4) + ' BTC · ' + price(item.notional)
-                            + (item.pnl ? ' · ' + signed(item.pnl, 0) : '');
-                        fill.appendChild(seg);
-                    });
-                }
-                const marker = document.getElementById('rc-exposure-marker');
-                if (marker) {
-                    marker.style.left = Math.min(100, Math.max(0, netQty / scaleMax * 100)) + '%';
-                }
-                const legend = document.getElementById('rc-exposure-legend');
-                if (legend) {
-                    legend.innerHTML = longs.concat(shorts).map(function (item, index) {
-                        const color = item.isShort ? '#f59e0b' : rcExposureColor(index);
-                        const pnlText = item.pnl ? ' · ' + signed(item.pnl, 0) : '';
-                        return '<span><i class="rc-dot" style="background:' + color + '"></i>'
-                            + esc(rcDisplayName(item.name)) + ' ' + fmt(item.qty, 4) + ' BTC'
-                            + ' · ' + price(item.notional) + pnlText + '</span>';
+                const netQty = rcHasValue(m.net_btc_delta) ? Number(m.net_btc_delta)
+                    : positions.reduce(function (sum, item) { return sum + Number(item.qty || 0); }, 0);
+                setText('rc-net-beta', fmt(netQty, 4) + ' BTC');
+                const chips = document.getElementById('rc-hero-chips');
+                if (chips) {
+                    chips.innerHTML = positions.map(function (item) {
+                        const qty = Number(item.qty || 0);
+                        const cls = qty < 0 ? 'rc-beta-short' : 'rc-beta-long';
+                        return '<span class="rc-beta-chip ' + cls + '">'
+                            + esc(rcDisplayName(item.name)) + ' ' + fmt(Math.abs(qty), 4) + ' BTC</span>';
                     }).join('');
                 }
-                setText('rc-net-beta', fmt(netQty, 4) + ' BTC');
-                setText('rc-long-beta', '多 ' + fmt(longQty, 4) + ' BTC');
-                setText('rc-short-beta', '空 ' + fmt(shortQty, 4) + ' BTC');
             }
-            function renderRcPnl(m) {
-                m = m || {};
-                const total = rcHasValue(m.unrealized_pnl) ? Number(m.unrealized_pnl) : null;
-                const fut = rcHasValue(m.futures_unrealized_pnl) ? Number(m.futures_unrealized_pnl) : null;
-                const spot = rcHasValue(m.spot_unrealized_pnl) ? Number(m.spot_unrealized_pnl) : null;
-                const valueEl = document.getElementById('rc-pnl-value');
-                const subEl = document.getElementById('rc-pnl-sub');
-                const futuresText = document.getElementById('rc-pnl-futures-text');
-                const spotText = document.getElementById('rc-pnl-spot-text');
-                const equityFill = document.getElementById('rc-pnl-equity-fill');
-                const lossFill = document.getElementById('rc-pnl-loss-fill');
-                const spotValueFill = document.getElementById('rc-pnl-spot-value-fill');
-                const spotLossFill = document.getElementById('rc-pnl-spot-loss-fill');
-                if (total === null && fut === null && spot === null) {
-                    if (valueEl) valueEl.textContent = '—';
-                    if (subEl) subEl.textContent = '—';
-                    if (futuresText) futuresText.textContent = '—';
-                    if (spotText) spotText.textContent = '—';
-                    if (equityFill) equityFill.style.width = '100%';
-                    if (lossFill) lossFill.style.width = '0%';
-                    if (spotValueFill) spotValueFill.style.width = '100%';
-                    if (spotLossFill) spotLossFill.style.width = '0%';
-                    return;
-                }
-                const totalVal = total !== null ? total : ((fut || 0) + (spot || 0));
-                if (valueEl) {
-                    valueEl.textContent = signed(totalVal, 0)
-                        + (rcHasValue(m.pnl_btc_equiv) ? ' · ≈ ' + fmt(Number(m.pnl_btc_equiv), 4) + ' BTC' : '');
-                }
-                if (subEl) {
-                    const subParts = [];
-                    if (fut !== null) {
-                        subParts.push('合约 ' + signed(fut, 0)
-                            + (rcHasValue(m.futures_pnl_btc_equiv) ? ' ≈ ' + fmt(Number(m.futures_pnl_btc_equiv), 4) + ' BTC' : ''));
-                    }
-                    if (spot !== null) {
-                        subParts.push('现货 ' + signed(spot, 0)
-                            + (rcHasValue(m.spot_pnl_btc_equiv) ? ' ≈ ' + fmt(Number(m.spot_pnl_btc_equiv), 4) + ' BTC' : ''));
-                    }
-                    subEl.textContent = subParts.length ? subParts.join(' · ') : '—';
-                }
-                if (futuresText) {
-                    if (fut === null) {
-                        futuresText.textContent = '—';
-                    } else {
-                        const parts = [signed(fut, 0)
-                            + (rcHasValue(m.futures_pnl_btc_equiv) ? ' ≈ ' + fmt(Number(m.futures_pnl_btc_equiv), 4) + ' BTC' : '')];
-                        if (rcHasValue(m.futures_pnl_equity_pct)) {
-                            const fPct = Number(m.futures_pnl_equity_pct);
-                            parts.push('占权益 ' + (fPct > 0 ? '+' : '') + fmt(fPct, 1) + '%');
+            const rcAssetValuePlugin = {
+                id: 'rcAssetValueLabels',
+                afterDatasetsDraw: function (chart) {
+                    if (!chart || !chart.canvas || chart.canvas.id !== 'rcAssetChart') return;
+                    const meta = chart.getDatasetMeta(0);
+                    const ds = chart.data && chart.data.datasets && chart.data.datasets[0];
+                    if (!meta || !ds) return;
+                    const ctx = chart.ctx;
+                    ctx.save();
+                    ctx.font = '600 9px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
+                    ctx.textBaseline = 'middle';
+                    meta.data.forEach(function (bar, idx) {
+                        const raw = Number(ds.data[idx] || 0);
+                        const text = (raw >= 0 ? '+' : '-') + '$' + fmt(Math.abs(raw), 0);
+                        ctx.fillStyle = raw < 0 ? '#b91c1c' : '#166534';
+                        if (raw >= 0) {
+                            ctx.textAlign = 'left';
+                            ctx.fillText(text, bar.x + 4, bar.y);
+                        } else {
+                            ctx.textAlign = 'right';
+                            ctx.fillText(text, bar.x - 4, bar.y);
                         }
-                        if (rcHasValue(m.breakeven_pct)) parts.push('回本 ' + fmt(Number(m.breakeven_pct), 1) + '%');
-                        futuresText.textContent = parts.join(' · ');
-                    }
+                    });
+                    ctx.restore();
                 }
-                if (spotText) {
-                    if (spot === null) {
-                        spotText.textContent = '—';
-                    } else {
-                        const parts = [signed(spot, 0)
-                            + (rcHasValue(m.spot_pnl_btc_equiv) ? ' ≈ ' + fmt(Number(m.spot_pnl_btc_equiv), 4) + ' BTC' : '')];
-                        if (rcHasValue(m.spot_unrealized_pct)) {
-                            const sPct = Number(m.spot_unrealized_pct);
-                            parts.push('占成本 ' + (sPct > 0 ? '+' : '') + fmt(sPct, 1) + '%');
-                        }
-                        if (rcHasValue(m.spot_breakeven_pct)) parts.push('回本 ' + fmt(Number(m.spot_breakeven_pct), 1) + '%');
-                        spotText.textContent = parts.join(' · ');
-                    }
-                }
-                if (equityFill && lossFill) {
-                    const fPct = rcHasValue(m.futures_pnl_equity_pct) ? Math.abs(Number(m.futures_pnl_equity_pct))
-                        : (rcHasValue(m.pnl_equity_pct) ? Math.abs(Number(m.pnl_equity_pct)) : 0);
-                    const lossPct = Math.min(100, Math.max(0, fPct));
-                    if (fut !== null && fut < 0) {
-                        lossFill.style.width = lossPct + '%';
-                        equityFill.style.width = (100 - lossPct) + '%';
-                    } else {
-                        lossFill.style.width = '0%';
-                        equityFill.style.width = '100%';
-                    }
-                }
-                if (spotValueFill && spotLossFill) {
-                    const sPct = rcHasValue(m.spot_unrealized_pct) ? Math.abs(Number(m.spot_unrealized_pct)) : 0;
-                    const lossPct = Math.min(100, Math.max(0, sPct));
-                    if (spot !== null && spot < 0) {
-                        spotLossFill.style.width = lossPct + '%';
-                        spotValueFill.style.width = (100 - lossPct) + '%';
-                    } else {
-                        spotLossFill.style.width = '0%';
-                        spotValueFill.style.width = '100%';
-                    }
-                }
-            }
+            };
             function renderRcAssetChart(m) {
                 m = m || {};
                 const canvas = document.getElementById('rcAssetChart');
-                const legend = document.getElementById('rc-asset-legend');
                 const note = document.getElementById('rc-asset-total');
                 const items = [];
                 (m.attribution || []).forEach(function (a, index) {
                     const value = Number(a.notional || 0);
                     if (!isFinite(value) || value === 0) return;
+                    const isSpot = a.name === 'spot';
+                    const isAlpha = a.name === 'alpha_v2';
+                    const detailParts = [];
+                    if (rcHasValue(a.qty)) detailParts.push(fmt(Number(a.qty), 4) + ' BTC');
+                    if (rcHasValue(a.unrealized_pnl) && Number(a.unrealized_pnl) !== 0) {
+                        detailParts.push('浮亏 ' + signed(Number(a.unrealized_pnl), 0));
+                    }
                     items.push({
-                        name: rcDisplayName(a.name),
+                        name: isSpot ? '现货 BTC' : (isAlpha ? 'Alpha规则V2' : rcDisplayName(a.name)),
                         value: value,
-                        detail: fmt(a.qty || 0, 4) + ' BTC',
-                        color: rcExposureColor(index)
+                        detail: detailParts.join(' · '),
+                        color: isSpot ? '#3b82f6' : (isAlpha ? '#06b6d4' : rcExposureColor(index))
                     });
                 });
                 (m.stable_assets || []).forEach(function (s) {
@@ -3355,39 +3213,36 @@
                     });
                 });
                 if (rcHasValue(m.futures_unrealized_pnl) && Number(m.futures_unrealized_pnl) !== 0) {
+                    const futParts = [];
+                    if (rcHasValue(m.futures_pnl_btc_equiv)) futParts.push('≈ ' + fmt(Number(m.futures_pnl_btc_equiv), 4) + ' BTC');
+                    if (rcHasValue(m.futures_pnl_equity_pct)) futParts.push('占权益 ' + fmt(Number(m.futures_pnl_equity_pct), 1) + '%');
+                    if (rcHasValue(m.breakeven_pct)) futParts.push('回本 ' + fmt(Number(m.breakeven_pct), 1) + '%');
                     items.push({
                         name: '合约浮亏',
                         value: Number(m.futures_unrealized_pnl),
-                        detail: rcHasValue(m.futures_pnl_btc_equiv) ? ('≈ ' + fmt(m.futures_pnl_btc_equiv, 4) + ' BTC') : '',
+                        detail: futParts.join(' · '),
                         color: '#f97316'
                     });
                 }
                 if (rcHasValue(m.spot_unrealized_pnl) && Number(m.spot_unrealized_pnl) !== 0) {
                     const spotParts = [];
+                    if (rcHasValue(m.spot_pnl_btc_equiv)) spotParts.push('≈ ' + fmt(Number(m.spot_pnl_btc_equiv), 4) + ' BTC');
+                    if (rcHasValue(m.spot_unrealized_pct)) spotParts.push('占成本 ' + fmt(Number(m.spot_unrealized_pct), 1) + '%');
+                    if (rcHasValue(m.spot_breakeven_pct)) spotParts.push('回本 ' + fmt(Number(m.spot_breakeven_pct), 1) + '%');
                     if (rcHasValue(m.spot_cost_avg_price)) spotParts.push('均价 $' + price(m.spot_cost_avg_price));
-                    if (rcHasValue(m.spot_unrealized_pct)) spotParts.push(fmt(m.spot_unrealized_pct, 1) + '%');
                     items.push({
                         name: '现货浮亏',
                         value: Number(m.spot_unrealized_pnl),
                         detail: spotParts.join(' · '),
-                        color: '#ef4444'
+                        color: '#e11d48'
                     });
                 }
-                if (legend) {
-                    legend.innerHTML = items.map(function (item) {
-                        const signCls = item.value < 0 ? ' text-red-600' : '';
-                        return '<div class="rc-asset-legend-row"><span class="rc-asset-name"><i class="rc-dot" style="background:' + item.color + '"></i>' + esc(item.name)
-                            + (item.detail ? ' <span style="color:#94a3b8">' + esc(item.detail) + '</span>' : '') + '</span>'
-                            + '<strong class="' + signCls + '">' + signed(item.value, 0) + '</strong></div>';
-                    }).join('');
-                }
                 if (note) {
-                    if (!items.length) {
-                        note.textContent = '—';
+                    if (rcHasValue(m.unrealized_pnl)) {
+                        note.textContent = '浮亏合计 ' + signed(Number(m.unrealized_pnl), 0)
+                            + (rcHasValue(m.pnl_btc_equiv) ? ' ≈ ' + fmt(Number(m.pnl_btc_equiv), 4) + ' BTC' : '');
                     } else {
-                        const positives = items.filter(function (x) { return x.value > 0; }).reduce(function (sum, x) { return sum + x.value; }, 0);
-                        const negatives = items.filter(function (x) { return x.value < 0; }).reduce(function (sum, x) { return sum + x.value; }, 0);
-                        note.textContent = '正项 ' + signed(positives, 0) + ' · 负项 ' + signed(negatives, 0);
+                        note.textContent = '—';
                     }
                 }
                 if (!canvas || typeof Chart === 'undefined') return;
@@ -3400,14 +3255,15 @@
                     datasets: [{
                         data: items.map(function (x) { return x.value; }),
                         backgroundColor: items.map(function (x) { return x.color; }),
-                        borderRadius: 4,
-                        barThickness: 12,
+                        borderRadius: 5,
+                        barThickness: 13,
                     }],
                 };
                 const options = {
                     indexAxis: 'y',
                     responsive: true,
                     maintainAspectRatio: false,
+                    layout: { padding: { top: 2, bottom: 2 } },
                     plugins: {
                         legend: { display: false },
                         tooltip: {
@@ -3415,23 +3271,30 @@
                                 label: function (ctx) {
                                     const item = items[ctx.dataIndex] || {};
                                     const val = Number(ctx.parsed.x || 0);
-                                    return (val >= 0 ? '+' : '') + '$' + fmt(val, 0) + (item.detail ? ' · ' + item.detail : '');
+                                    return (val >= 0 ? '+' : '-') + '$' + fmt(Math.abs(val), 0)
+                                        + (item.detail ? ' · ' + item.detail : '');
                                 }
                             }
                         }
                     },
                     scales: {
                         x: {
-                            grid: { color: 'rgba(148,163,184,0.18)' },
+                            grace: '24%',
+                            grid: { color: 'rgba(148,163,184,0.14)', drawBorder: false },
+                            border: { display: false },
                             ticks: {
-                                color: '#64748b', font: { size: 9 },
+                                color: '#94a3b8', font: { size: 9 },
                                 callback: function (v) {
                                     const n = Number(v);
                                     return Math.abs(n) >= 1000 ? (n / 1000).toFixed(0) + 'k' : String(v);
                                 }
                             }
                         },
-                        y: { grid: { display: false }, ticks: { color: '#475569', font: { size: 9 } } }
+                        y: {
+                            grid: { display: false },
+                            border: { display: false },
+                            ticks: { color: '#475569', font: { size: 10, weight: '600' } }
+                        }
                     }
                 };
                 if (rcAssetChart) {
@@ -3439,7 +3302,10 @@
                     rcAssetChart.options = options;
                     rcAssetChart.update('none');
                 } else {
-                    rcAssetChart = new Chart(canvas.getContext('2d'), { type: 'bar', data: chartData, options: options });
+                    rcAssetChart = new Chart(canvas.getContext('2d'), {
+                        type: 'bar', data: chartData, options: options,
+                        plugins: [rcAssetValuePlugin]
+                    });
                 }
             }
             function renderRcStress(m) {
@@ -3527,15 +3393,12 @@
                 if (!m || !m.available) {
                     if (statusEl) { statusEl.textContent = '无数据'; statusEl.className = 'rc-status rc-na'; }
                     if (ageEl) ageEl.textContent = '数据文件缺失/损坏';
-                    setText('rc-summary', '监控状态文件缺失或损坏；请检查 logs/margin_monitor.json 与 margin-monitor 服务。');
                     ['rc-equity', 'rc-drawdown', 'rc-margin', 'rc-liq', 'rc-net-beta', 'rc-score'].forEach(function (id) {
                         rcSetValue(id, '—');
                     });
                     setText('rc-top-risk', '—');
-                    setText('rc-pnl-value', '—');
-                    setText('rc-pnl-sub', '—');
-                    setText('rc-pnl-futures-text', '—');
-                    setText('rc-pnl-spot-text', '—');
+                    const heroChips = document.getElementById('rc-hero-chips');
+                    if (heroChips) heroChips.innerHTML = '';
                     renderRcAssetChart({});
                     const reasonsEl = document.getElementById('rc-reasons');
                     if (reasonsEl) reasonsEl.innerHTML = '<span class="rc-chip">无数据</span>';
@@ -3557,35 +3420,11 @@
                 const dd = m.drawdown || {};
                 const ddLevel = m.drawdown_level || 'ok';
                 const ddLabel = m.drawdown_label || ({ok: '正常', watch: '关注', danger: '危险'}[ddLevel] || ddLevel);
-                const netQty = rcHasValue(m.net_btc_delta) ? Number(m.net_btc_delta) : null;
-                const parts = [];
-                if (netQty !== null) parts.push('净 BTC 持仓 ' + fmt(netQty, 4) + ' BTC');
-                if (rcHasValue(m.unrealized_pnl)) {
-                    let lossText = '浮亏合计 ' + signed(Number(m.unrealized_pnl), 0);
-                    if (rcHasValue(m.pnl_btc_equiv)) {
-                        lossText += ' ≈ ' + fmt(Number(m.pnl_btc_equiv), 4) + ' BTC';
-                    }
-                    parts.push(lossText);
-                }
-                if (rcHasValue(m.stable_net)) {
-                    const stableDetail = (m.stable_assets || []).map(function (item) {
-                        return item.asset + ' ' + signed(item.balance, 2);
-                    }).join(' / ');
-                    parts.push('稳定币净额 ' + signed(m.stable_net, 2)
-                        + (stableDetail ? '（' + stableDetail + '）' : ''));
-                }
-                if (rcHasValue(m.liquidation_distance_pct)) parts.push('距爆仓 ' + fmt(m.liquidation_distance_pct, 1) + '%');
-                if (rcHasValue(dd.drawdown_pct)) parts.push('回撤 ' + fmt(dd.drawdown_pct, 1) + '%（' + ddLabel + '）');
-                if (rcHasValue(dd.daily_pnl_pct)) parts.push('日 ' + rcSignedPct(dd.daily_pnl_pct));
-                if ((m.reasons || []).length) parts.push('触发 ' + m.reasons.length + ' 项');
-                setText('rc-summary', parts.join('  ·  ') || '—');
-
                 const score = rcRiskScore(m);
                 setText('rc-score', String(score));
                 renderRcGauge(score);
                 renderRcExposure(m);
                 renderRcStress(m);
-                renderRcPnl(m);
                 renderRcAssetChart(m);
 
                 rcSetValue('rc-equity', price(m.equity));
