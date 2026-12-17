@@ -3814,6 +3814,7 @@ except ValueError:
     MARGIN_STALE_SECONDS = 300.0
 MARGIN_STATUS_LABELS = {'ok': '正常', 'watch': '关注', 'danger': '危险', 'critical': '危急'}
 MARGIN_DRAWDOWN_LABELS = {'ok': '正常', 'watch': '关注', 'danger': '危险', 'critical': '危险'}
+MARGIN_STABLE_ASSET_CODES = {'USDT', 'USDC', 'BUSD', 'FDUSD', 'TUSD', 'USDP', 'DAI', 'USD1'}
 
 
 def _margin_age_seconds(value):
@@ -3857,6 +3858,7 @@ def load_margin_state():
         'btc_collateral': None, 'net_btc_delta': None,
         'unrealized_pnl': None, 'pnl_btc_equiv': None, 'pre_loss_equity': None,
         'pnl_equity_pct': None, 'position_entry_avg': None, 'breakeven_pct': None,
+        'stable_assets': [], 'stable_net': None,
         'maintenance_margin_account': None, 'maintenance_margin_tiered': None,
         'drawdown': {}, 'drawdown_level': 'unknown', 'drawdown_label': '—',
         'clusters': {}, 'beta_breakdown': [],
@@ -4044,6 +4046,28 @@ def load_margin_state():
         for item in attribution
     ]
 
+    stable_assets = []
+    for asset in metrics.get('assets') or []:
+        if not isinstance(asset, dict):
+            continue
+        code = str(asset.get('asset') or '').upper()
+        if code not in MARGIN_STABLE_ASSET_CODES:
+            continue
+        balance = _margin_num(asset.get('wallet_balance'))
+        if balance is None or abs(balance) < 1e-12:
+            continue
+        stable_assets.append({
+            'asset': code,
+            'balance': round(balance, 8),
+            'usd_value': round(balance, 2),
+            'is_negative': balance < 0,
+        })
+    stable_assets.sort(key=lambda item: item['asset'])
+    stable_net = (
+        round(sum(item['usd_value'] for item in stable_assets), 2)
+        if stable_assets else None
+    )
+
     return {
         'available': True,
         'stale': stale,
@@ -4091,6 +4115,8 @@ def load_margin_state():
         'pnl_equity_pct': pnl_equity_pct,
         'position_entry_avg': position_entry_avg,
         'breakeven_pct': breakeven_pct,
+        'stable_assets': stable_assets,
+        'stable_net': stable_net,
         'drawdown': drawdown,
         'drawdown_level': drawdown_level,
         'drawdown_label': drawdown_label,

@@ -58,6 +58,12 @@ REPORT = {
              'entry': 70541.85, 'mark': 64745.1, 'notional': 10877.18,
              'unrealized_pnl': -973.85, 'leverage': 5.0},
         ],
+        'assets': [
+            {'asset': 'BTC', 'wallet_balance': 1.20952525},
+            {'asset': 'USDT', 'wallet_balance': 10395.32},
+            {'asset': 'USDC', 'wallet_balance': -562.59},
+            {'asset': 'BNB', 'wallet_balance': 0.0944},
+        ],
     },
     'risk': {'level': 'watch', 'drawdown_level': 'watch',
              'reasons': ['F&G=10 极度恐慌', '权益回撤 9.1% ≥ 8%'],
@@ -172,6 +178,13 @@ def test_load_margin_state_projects_report(tmp_path, monkeypatch):
     )
     assert view['attribution'][1]['qty'] == pytest.approx(0.2263)
     assert view['attribution'][1]['pnl_btc_equiv'] == pytest.approx(-1835.62 / 64780.1, abs=1e-6)
+    stable = {item['asset']: item for item in view['stable_assets']}
+    assert set(stable) == {'USDT', 'USDC'}
+    assert stable['USDT']['balance'] == pytest.approx(10395.32)
+    assert stable['USDT']['is_negative'] is False
+    assert stable['USDC']['balance'] == pytest.approx(-562.59)
+    assert stable['USDC']['is_negative'] is True
+    assert view['stable_net'] == pytest.approx(9832.73)
 
 
 def test_load_margin_state_stale_when_old(tmp_path, monkeypatch):
@@ -217,6 +230,9 @@ def test_index_contains_margin_section(client, tmp_path, monkeypatch):
     assert '净 BTC 持仓' in html
     assert '浮亏折算' in html
     assert 'id="rc-pnl-conv"' in html
+    assert '含稳定币正/负余额' in html
+    assert 'USDT' in html and 'USDC' in html
+    assert '负资产' in html
     assert 'AHR(BTCUSD1)' not in html
     assert 'margin-stress-ahr-body' not in html
     assert 'AHR999 剩余全部加仓后的压力表' not in html

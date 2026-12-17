@@ -2922,13 +2922,13 @@
                 </div>
 
                 <div class="bg-white rounded-xl shadow-md p-3">
-                    <h4 class="text-sm font-semibold text-dark mb-2">策略归因 / 预算</h4>
+                    <h4 class="text-sm font-semibold text-dark mb-2">资产统计 / 策略归因 <span class="text-xs font-normal text-gray-400">（含稳定币正/负余额）</span></h4>
                     <div class="overflow-x-auto">
                         <table class="min-w-full divide-y divide-gray-200 text-xs">
                             <thead class="bg-gray-50">
                                 <tr>
-                                    <th class="px-2 py-1.5 text-left font-semibold text-gray-600">策略</th>
-                                    <th class="px-2 py-1.5 text-right font-semibold text-gray-600">数量</th>
+                                    <th class="px-2 py-1.5 text-left font-semibold text-gray-600">资产 / 策略</th>
+                                    <th class="px-2 py-1.5 text-right font-semibold text-gray-600">数量 / 余额</th>
                                     <th class="px-2 py-1.5 text-right font-semibold text-gray-600">名义</th>
                                     <th class="px-2 py-1.5 text-right font-semibold text-gray-600">浮盈亏</th>
                                     <th class="px-2 py-1.5 text-right font-semibold text-gray-600">浮亏折算</th>
@@ -2947,9 +2947,21 @@
                                     <td class="px-2 py-1.5 text-right {% if row.used_pct is not none and row.used_pct > 100 %}text-red-600{% elif row.used_pct is not none and row.used_pct > 80 %}text-yellow-600{% endif %}">{% if row.used_pct is not none %}{{ '%.0f'|format(row.used_pct) }}%{% else %}—{% endif %}</td>
                                     <td class="px-2 py-1.5 {% if row.breaches %}text-red-600{% else %}text-green-600{% endif %}">{% if row.breaches %}{{ row.breaches|join('; ') }}{% else %}正常{% endif %}</td>
                                 </tr>
-                                {% else %}
-                                <tr><td colspan="7" class="px-2 py-4 text-center text-gray-500">暂无归因数据</td></tr>
                                 {% endfor %}
+                                {% for row in margin.stable_assets %}
+                                <tr>
+                                    <td class="px-2 py-1.5">{{ row.asset }} <span class="text-gray-400">稳定币</span></td>
+                                    <td class="px-2 py-1.5 text-right {% if row.is_negative %}text-red-600{% endif %}">{{ '{:+,.4f}'.format(row.balance) }} {{ row.asset }}</td>
+                                    <td class="px-2 py-1.5 text-right {% if row.is_negative %}text-red-600{% endif %}">{{ '{:+,.2f}'.format(row.usd_value) }}</td>
+                                    <td class="px-2 py-1.5 text-right">{{ '0' }}</td>
+                                    <td class="px-2 py-1.5 text-right">—</td>
+                                    <td class="px-2 py-1.5 text-right">—</td>
+                                    <td class="px-2 py-1.5 {% if row.is_negative %}text-red-600{% else %}text-green-600{% endif %}">{% if row.is_negative %}负资产{% else %}正资产{% endif %}</td>
+                                </tr>
+                                {% endfor %}
+                                {% if not margin.attribution and not margin.stable_assets %}
+                                <tr><td colspan="7" class="px-2 py-4 text-center text-gray-500">暂无资产/归因数据</td></tr>
+                                {% endif %}
                             </tbody>
                         </table>
                     </div>
@@ -3357,6 +3369,13 @@
                     }
                     parts.push(lossText);
                 }
+                if (rcHasValue(m.stable_net)) {
+                    const stableDetail = (m.stable_assets || []).map(function (item) {
+                        return item.asset + ' ' + signed(item.balance, 2);
+                    }).join(' / ');
+                    parts.push('稳定币净额 ' + signed(m.stable_net, 2)
+                        + (stableDetail ? '（' + stableDetail + '）' : ''));
+                }
                 if (rcHasValue(m.liquidation_distance_pct)) parts.push('距爆仓 ' + fmt(m.liquidation_distance_pct, 1) + '%');
                 if (rcHasValue(dd.drawdown_pct)) parts.push('回撤 ' + fmt(dd.drawdown_pct, 1) + '%（' + ddLabel + '）');
                 if (rcHasValue(dd.daily_pnl_pct)) parts.push('日 ' + rcSignedPct(dd.daily_pnl_pct));
@@ -3500,7 +3519,7 @@
                     }
                     const attrBody = document.getElementById('margin-attribution-body');
                     if (attrBody) {
-                        attrBody.innerHTML = (m.attribution || []).length ? m.attribution.map(a =>
+                        const attrRows = (m.attribution || []).map(a =>
                             '<tr><td class="px-2 py-1.5">' + esc(rcDisplayName(a.name)) + '</td>'
                             + '<td class="px-2 py-1.5 text-right">' + fmt(a.qty || 0, 4) + ' BTC</td>'
                             + '<td class="px-2 py-1.5 text-right">' + price(a.notional) + '</td>'
@@ -3511,7 +3530,19 @@
                                 : '—') + '</td>'
                             + '<td class="px-2 py-1.5 text-right ' + ((a.used_pct || 0) > 100 ? 'text-red-600' : ((a.used_pct || 0) > 80 ? 'text-yellow-600' : '')) + '">' + (a.used_pct === null || a.used_pct === undefined ? '—' : fmt(a.used_pct, 0) + '%') + '</td>'
                             + '<td class="px-2 py-1.5 ' + ((a.breaches || []).length ? 'text-red-600' : 'text-green-600') + '">' + ((a.breaches || []).length ? esc(a.breaches.join('; ')) : '正常') + '</td></tr>'
-                        ).join('') : '<tr><td colspan="7" class="px-2 py-4 text-center text-gray-500">暂无归因数据</td></tr>';
+                        );
+                        const stableRows = (m.stable_assets || []).map(s => {
+                            const neg = !!s.is_negative;
+                            return '<tr><td class="px-2 py-1.5">' + esc(s.asset) + ' <span class="text-gray-400">稳定币</span></td>'
+                                + '<td class="px-2 py-1.5 text-right ' + (neg ? 'text-red-600' : '') + '">' + signed(s.balance, 4) + ' ' + esc(s.asset) + '</td>'
+                                + '<td class="px-2 py-1.5 text-right ' + (neg ? 'text-red-600' : '') + '">' + signed(s.usd_value, 2) + '</td>'
+                                + '<td class="px-2 py-1.5 text-right">0</td>'
+                                + '<td class="px-2 py-1.5 text-right">—</td>'
+                                + '<td class="px-2 py-1.5 text-right">—</td>'
+                                + '<td class="px-2 py-1.5 ' + (neg ? 'text-red-600' : 'text-green-600') + '">' + (neg ? '负资产' : '正资产') + '</td></tr>';
+                        });
+                        const rowsHtml = attrRows.concat(stableRows);
+                        attrBody.innerHTML = rowsHtml.length ? rowsHtml.join('') : '<tr><td colspan="7" class="px-2 py-4 text-center text-gray-500">暂无资产/归因数据</td></tr>';
                     }
                     const stressBody = document.getElementById('margin-stress-body');
                     if (stressBody) {
