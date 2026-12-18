@@ -51,7 +51,7 @@ def test_authenticated_skeleton_renders(client):
     resp = client.get('/skeleton')
     assert resp.status_code == 200
     html = resp.get_data(as_text=True)
-    for marker in ('系统功能骨架', '研究链路', 'BStrategy', 'Sentinel',
+    for marker in ('系统功能骨架', '研究链路', 'BStrategy',
                    '规划中', '已退役', '返回面板', '主要链路',
                    'mermaid', 'flowchart TB', 'skSwitchView',
                    'sk-zoom-label', 'skZoomFit', 'flow-scroll',
@@ -66,7 +66,7 @@ def test_system_map_integrity():
     assert sum(item['count'] for item in vm['counts']) == vm['total_nodes']
     # 关键节点存在
     node_ids = {node['id'] for layer in vm['layers'] for node in layer['nodes']}
-    for required in ('opencode', 'dingtalk', 'stage_a', 'bstrategy', 'sentinel', 'web'):
+    for required in ('opencode', 'dingtalk', 'stage_a', 'bstrategy', 'margin_monitor', 'web'):
         assert required in node_ids
     # Mermaid 源码生成（含分层子图与边）
     mermaid = vm['mermaid']

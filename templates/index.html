@@ -1478,9 +1478,6 @@
             padding-right: 4px;
         }
 
-        /* 策略健康视图组件（共享样式，见 templates/_strategy_health_style.html） */
-{% include '_strategy_health_style.html' %}
-
         .asset-card {
             background: #fff;
             border-radius: 0.85rem;
@@ -2704,14 +2701,6 @@
                         <i class="fa fa-users text-cyan-600 text-xl"></i>
                     </div>
                     <h3 class="text-lg font-semibold text-dark">策略模块</h3>
-                    <div class="performance-view-toggle ml-auto" role="tablist" aria-label="策略模块 / 策略健康 切换">
-                        <button type="button" class="performance-view-button is-active" data-lead-view="module" role="tab" aria-selected="true">
-                            <i class="fa fa-users mr-1"></i>策略模块
-                        </button>
-                        <button type="button" class="performance-view-button" data-lead-view="health" role="tab" aria-selected="false" title="策略健康（Sentinel M1–M5）">
-                            <i class="fa fa-heartbeat mr-1"></i>策略健康
-                        </button>
-                    </div>
                 </div>
                 <div id="lead-status-row" class="flex items-center mb-4">
                     <span class="text-xs font-medium text-gray-500 mr-2">状态:</span>
@@ -2768,9 +2757,6 @@
             </div>
             </div>
 
-            <div id="lead-health-view" class="flex-1 min-h-0 overflow-y-auto" style="display: none;">
-{% include '_strategy_health_view.html' %}
-            </div>
         </section>
 
         
@@ -6037,33 +6023,6 @@
         performanceViewButtons.forEach(button => {
             button.addEventListener('click', () => setPerformanceView(button.dataset.performanceView));
         });
-
-        // ===== 「策略模块」区块视图切换（策略模块 / 策略健康，同一主题）=====
-        const leadViewButtons = document.querySelectorAll('[data-lead-view]');
-
-        function setLeadView(view) {
-            const isHealthView = view === 'health';
-            const moduleView = document.getElementById('lead-module-view');
-            const healthView = document.getElementById('lead-health-view');
-            const statusRow = document.getElementById('lead-status-row');
-            if (moduleView) moduleView.style.display = isHealthView ? 'none' : '';
-            if (healthView) healthView.style.display = isHealthView ? '' : 'none';
-            if (statusRow) statusRow.style.display = isHealthView ? 'none' : '';
-            leadViewButtons.forEach(button => {
-                const active = button.dataset.leadView === view;
-                button.classList.toggle('is-active', active);
-                button.setAttribute('aria-selected', String(active));
-            });
-        }
-
-        leadViewButtons.forEach(button => {
-            button.addEventListener('click', () => setLeadView(button.dataset.leadView));
-        });
-
-        // 深链：?view=health 直接定位「策略模块」区内的策略健康视图（书签/分享用）
-        if (new URLSearchParams(window.location.search).get('view') === 'health') {
-            setLeadView('health');
-        }
 
         // ===== 竖屏帖子/盈亏等高同步 =====
         const portraitPerformanceQuery = window.matchMedia('(max-width: 1199px), (max-aspect-ratio: 5/4)');
