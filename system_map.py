@@ -14,7 +14,7 @@ from __future__ import annotations
 from collections import Counter
 
 SCHEMA_VERSION = 1
-UPDATED_AT = '2026-12-17'
+UPDATED_AT = '2026-12-18'
 
 STATUS_LABELS = {
     'live': '已上线',
@@ -189,20 +189,19 @@ LAYERS = [
         'title': '⑦ 安全与监控',
         'subtitle': '告警 / 对账 / 安全债',
         'nodes': [
-            {'id': 'sentinel', 'name': 'Sentinel', 'status': 'live', 'service': 'sentinel',
-             'desc': '订单轻量回放对账 + 六闸门 + 全程序巡检（um long 腿实例）', 'caps': ['钉钉 fact-only', 'AI 告警复核（降噪）']},
-            {'id': 'sentinel_um_short', 'name': 'Sentinel · um short', 'status': 'live',
-             'service': 'sentinel-um-short',
-             'desc': 'um short 腿实例（独立 data_dir；watchdog 关闭防双份巡检推送）', 'caps': ['钉钉 fact-only', 'AI 告警复核（降噪）']},
+            {'id': 'sentinel', 'name': 'Sentinel', 'status': 'retired',
+             'desc': '订单回放对账 + 六闸门 + 巡检（um long 腿实例）；2026-12-18 用户决定退役：进程停止、从 start_all 移除（长期未发挥监控作用）', 'caps': ['已退役']},
+            {'id': 'sentinel_um_short', 'name': 'Sentinel · um short', 'status': 'retired',
+             'desc': 'um short 腿实例；2026-12-18 随 Sentinel 一并退役（进程停止）', 'caps': ['已退役']},
             {'id': 'margin_monitor', 'name': '保证金监控 v2', 'status': 'live',
              'systemd': 'margin-monitor',
              'desc': 'UM 账户杠杆/保证金率/分层维持保证金/分层爆仓价/压力表/VaR/策略归因/F&G 情绪参考监控（只读，systemd 守护，钉钉分级告警；Web 首页全宽风险总览 + 明细抽屉；按账户实际数量/策略 Alpha规则V2/现货/稳定币正负余额展示，含资产/仓位结构图、浮亏折算 BTC/权益占比/回本比例，不自动调仓）',
              'caps': ['首页风险总览', '权益回撤/日盈亏', '实际仓位数量/净 BTC 持仓', '浮亏折算（BTC/权益占比/回本）', '资产/仓位结构图（含稳定币正负）', '合约/总敞口杠杆', '权益 beta（含 BTC 抵押双杀）',
                       '分层维持保证金', '二分爆仓价', '40k/35k/30k 压力表', '当前策略归因（Alpha规则V2/现货）',
                       '历史 VaR/CVaR', '策略归因/预算', 'F&G 情绪参考', '心跳/历史/日报']},
-            {'id': 'strategy_health', 'name': '策略健康页', 'status': 'live',
-             'desc': 'Sentinel M1–M5：参数一致性 / 开仓对齐 / 分布健康 / 维护建议（只读；long/short 合并为一张对照表；看板「策略模块」区块内切换，独立页保留）',
-             'caps': ['登录门禁', '策略模块区切换', 'L/S 合并对照']},
+            {'id': 'strategy_health', 'name': '策略健康页', 'status': 'retired',
+             'desc': '原 Sentinel M1–M5 页面；2026-12-18 Sentinel 退役后快照不再更新（页面保留读取旧快照）',
+             'caps': ['已退役', '快照冻结']},
             {'id': 'login_guard', 'name': '登录门禁', 'status': 'live',
              'desc': 'Web 默认必须登录（本页亦受保护）', 'caps': []},
             {'id': 'secrets', 'name': '密钥轮换 / 收口', 'status': 'paused',
@@ -220,8 +219,8 @@ FLOWS = [
      'path': ['AlphaEngine / BStrategy / Promo', 'AIService', 'DeepSeek'], 'note': 'Key/用量集中'},
     {'id': 'market', 'name': '数据链路', 'status': 'live',
      'path': ['DataFeed', 'AlphaEngine'], 'note': '1d K 线上下文'},
-    {'id': 'monitor', 'name': '监控链路', 'status': 'live',
-     'path': ['Sentinel 回放对账', '六闸门/巡检', '钉钉'], 'note': '异常/新订单才推'},
+    {'id': 'monitor', 'name': '监控链路', 'status': 'retired',
+     'path': ['保证金监控 v2（systemd）', '钉钉分级告警'], 'note': 'Sentinel 2026-12-18 退役；保证金监控独立推送'},
     {'id': 'research', 'name': '研究链路', 'status': 'research',
      'path': ['选优（台账）', 'Stage A', 'Stage B', 'Stage C 候选池', '人工评审'], 'note': '绝不自动上线'},
     {'id': 'backoffice', 'name': '后台链路', 'status': 'live',
@@ -260,7 +259,6 @@ EDGES = [
     {'from': 'aiservice', 'to': 'ext_deepseek'},
     {'from': 'datafeed', 'to': 'alphaengine', 'label': '1d 上下文'},
     {'from': 'datafeed', 'to': 'web', 'label': 'AHR999 日线', 'style': 'dashed'},
-    {'from': 'sentinel', 'to': 'dingtalk', 'label': '告警'},
     {'from': 'ops_kb', 'to': 'kb'},
     {'from': 'ops_research', 'to': 'ledger', 'label': '周批'},
     {'from': 'ops_research_batch', 'to': 'pipeline', 'label': '批次队列'},
