@@ -17,6 +17,7 @@ if not _disable_eventlet:
 
 from flask import Flask, render_template, jsonify, request, send_from_directory, send_file, Blueprint, redirect, session, url_for, abort
 import json
+import math
 import hashlib
 import secrets
 import re
@@ -3561,6 +3562,13 @@ except ValueError:
 MARGIN_STATUS_LABELS = {'ok': '正常', 'watch': '关注', 'danger': '危险', 'critical': '危急'}
 MARGIN_DRAWDOWN_LABELS = {'ok': '正常', 'watch': '关注', 'danger': '危险', 'critical': '危险'}
 MARGIN_STABLE_ASSET_CODES = {'USDT', 'USDC', 'BUSD', 'FDUSD', 'TUSD', 'USDP', 'DAI', 'USD1'}
+# Alpha 仓位红线（只读）：阈值来自 AutoDCA 分档配置；实时比例由 margin_monitor 按同口径计算
+ALPHA_RULE_V2_CONFIG_FILE = os.getenv('ALPHA_RULE_V2_CONFIG') or os.path.join(
+    os.path.dirname(os.path.abspath(__file__)), '..', 'AutoDCA', 'alpha_rule_v2.json')
+AUTODCA_STATE_FILE = os.getenv('AUTODCA_STATE_FILE') or os.path.join(
+    os.path.dirname(os.path.abspath(__file__)), '..', 'AutoDCA', 'runtime', 'state.json')
+ALPHA_ENGINE_STATE_FILE = os.getenv('ALPHA_ENGINE_STATE_FILE') or os.path.join(
+    os.path.dirname(os.path.abspath(__file__)), '..', 'AlphaEngine', 'data', 'state.json')
 
 
 def _margin_age_seconds(value):
@@ -3583,6 +3591,296 @@ def _margin_num(value):
         return round(float(value), 4) if value is not None else None
     except (TypeError, ValueError):
         return None
+
+
+def _alpha_redline_num(value, default=None):
+    try:
+        number = float(value)
+    except (TypeError, ValueError):
+        return default
+    return number if math.isfinite(number) else default
+
+
+def _alpha_redline_read_json(path):
+    try:
+        with open(path, 'r', encoding='utf-8') as handle:
+            data = json.load(handle)
+        return data if isinstance(data, dict) else None
+    except (OSError, ValueError, TypeError):
+        return None
+
+
+def _alpha_redline_band(red_cfg, alpha):
+    """与 AutoDCA alpha_rule_v2.red_line_band 同口径：按 alpha 选分档（[min,max) 命中；≥最高档→最严档；无 bands→None）。"""
+    bands = red_cfg.get('bands') if isinstance(red_cfg, dict) else None
+    if not isinstance(bands, list) or not bands:
+        return None
+    rows = [row for row in bands if isinstance(row, dict)]
+    if not rows:
+        return None
+    rows.sort(key=lambda row: _alpha_redline_num(row.get('alpha_min'), 0.0))
+    if alpha is None:
+        return rows[-1]
+    value = float(alpha)
+    for row in rows:
+        lo = _alpha_redline_num(row.get('alpha_min'), 0.0)
+        hi = row.get('alpha_max')
+        if value < lo - 1e-12:
+            continue
+        if hi is None or value < _alpha_redline_num(hi, 1.0) - 1e-12:
+            return row
+    if value >= _alpha_redline_num(rows[-1].get('alpha_max'), 1.0) - 1e-12:
+        return rows[-1]
+    return rows[0] if value < _alpha_redline_num(rows[0].get('alpha_min'), 0.0) else rows[-1]
+
+
+def _alpha_redline_empty(reason='无数据'):
+    return {
+        'available': False, 'stale': True, 'reason': reason, 'all_ok': None,
+        'alpha': None, 'alpha_label': '', 'confidence': '', 'data_coverage': None,
+        'alpha_updated_at': '', 'alpha_stale': False, 'band': None,
+        'hold_only': None, 'rule_status': '', 'rule_next_check_at': '',
+        'absolute_max_net_ratio': None, 'stress_60_min_equity_ratio': None,
+        'lines': [], 'metrics': {},
+    }
+
+
+def load_alpha_redline(metrics, stale=False):
+    """Alpha 仓位红线进度（只读展示）。
+
+    - 阈值/档位：AutoDCA/alpha_rule_v2.json 的 cycle_red_line.bands（无 bands 回退旧顶层 max_*_ratio）；
+    - α/置信度：AlphaEngine/data/state.json 的 valuation，缺失回退 AutoDCA state 的 rule_alpha_*；
+    - 实时比例：margin_monitor 的 last_report.metrics，按 Alpha 钢印口径计算
+      B=现货抵押市值、S=稳定币净额、U=合约未实现盈亏、E=B+S+U、
+      N=(抵押BTC+合约净BTC)×价、C=Σ|BTC合约名义|、稳定币占比=S/(B+S)。
+    任何文件缺失/字段不足都降级为 available=False，不影响仓位健康其他模块。
+    """
+    if not isinstance(metrics, dict) or not metrics:
+        return _alpha_redline_empty()
+    cfg = _alpha_redline_read_json(ALPHA_RULE_V2_CONFIG_FILE)
+    if not isinstance(cfg, dict):
+        return _alpha_redline_empty('红线配置缺失')
+    autodca_state = _alpha_redline_read_json(AUTODCA_STATE_FILE) or {}
+    alpha_state = _alpha_redline_read_json(ALPHA_ENGINE_STATE_FILE) or {}
+    plans = autodca_state.get('plans') if isinstance(autodca_state, dict) else None
+    plan = plans.get('alpha_rule_v2') if isinstance(plans, dict) and isinstance(plans.get('alpha_rule_v2'), dict) else {}
+    valuation = alpha_state.get('valuation') if isinstance(alpha_state, dict) and isinstance(alpha_state.get('valuation'), dict) else {}
+    alpha_val = _alpha_redline_num(valuation.get('current'))
+    alpha_label = str(valuation.get('label') or '')
+    confidence = str(valuation.get('confidence') or '')
+    coverage = _alpha_redline_num(valuation.get('data_coverage'))
+    alpha_updated = str(valuation.get('updated_at') or '')
+    if alpha_val is None:
+        alpha_val = _alpha_redline_num(plan.get('rule_alpha_value'))
+        confidence = confidence or str(plan.get('rule_alpha_confidence') or '')
+        if coverage is None:
+            coverage = _alpha_redline_num(plan.get('rule_data_coverage'))
+        last_dec = plan.get('rule_last_decision') if isinstance(plan.get('rule_last_decision'), dict) else {}
+        alpha_label = alpha_label or str(last_dec.get('alpha_label') or '')
+        alpha_updated = alpha_updated or str(last_dec.get('updated_at') or '')
+
+    red_cfg = cfg.get('cycle_red_line') if isinstance(cfg.get('cycle_red_line'), dict) else {}
+    if not bool(red_cfg.get('enabled', False)):
+        return {**_alpha_redline_empty('红线未启用'), 'alpha': alpha_val, 'alpha_label': alpha_label,
+                'confidence': confidence, 'data_coverage': coverage, 'alpha_updated_at': alpha_updated}
+    band = _alpha_redline_band(red_cfg, alpha_val)
+    stable_cfg = cfg.get('stable_ratio') if isinstance(cfg.get('stable_ratio'), dict) else {}
+    stable_min = _alpha_redline_num(stable_cfg.get('hard_min'), 0.15)
+    stress60_min = _alpha_redline_num((cfg.get('stress') or {}).get('drop_60_min_equity_ratio'), 0.10) \
+        if isinstance(cfg.get('stress'), dict) else 0.10
+    if band is not None:
+        max_net = _alpha_redline_num(band.get('max_net_ratio'))
+        max_contract = _alpha_redline_num(band.get('max_contract_ratio'))
+        stable_min = _alpha_redline_num(band.get('stable_min_ratio'), stable_min)
+        if 'stress_60_min_equity_ratio' in band:
+            stress60_min = _alpha_redline_num(band.get('stress_60_min_equity_ratio'), stress60_min)
+    else:
+        max_net = _alpha_redline_num(red_cfg.get('max_net_ratio'))
+        max_contract = _alpha_redline_num(red_cfg.get('max_contract_ratio'))
+    if max_net is None or max_contract is None:
+        return {**_alpha_redline_empty('红线配置缺失'), 'alpha': alpha_val, 'alpha_label': alpha_label,
+                'confidence': confidence, 'data_coverage': coverage, 'alpha_updated_at': alpha_updated}
+
+    price = _alpha_redline_num(metrics.get('btc_price'))
+    q_spot = _alpha_redline_num(metrics.get('btc_collateral'))
+    assets = metrics.get('assets') if isinstance(metrics.get('assets'), list) else []
+    if q_spot is None:
+        for item in assets:
+            if isinstance(item, dict) and str(item.get('asset') or '').upper() == 'BTC':
+                q_spot = _alpha_redline_num(item.get('wallet_balance'))
+                break
+    if price is None or price <= 0 or q_spot is None:
+        return {**_alpha_redline_empty('保证金监控字段不足'), 'alpha': alpha_val, 'alpha_label': alpha_label,
+                'confidence': confidence, 'data_coverage': coverage, 'alpha_updated_at': alpha_updated}
+    spot_value = _alpha_redline_num(metrics.get('btc_collateral_value'))
+    if spot_value is None:
+        spot_value = q_spot * price
+    stable_net = _alpha_redline_num(metrics.get('stable_net'))
+    if stable_net is None:
+        stable_net = 0.0
+        for item in assets:
+            if isinstance(item, dict) and str(item.get('asset') or '').upper() in MARGIN_STABLE_ASSET_CODES:
+                stable_net += _alpha_redline_num(item.get('wallet_balance'), 0.0) or 0.0
+    positions = metrics.get('positions') if isinstance(metrics.get('positions'), list) else []
+    q_contract_net = 0.0
+    contract_notional = 0.0
+    unreal_calc = 0.0
+    for item in positions:
+        if not isinstance(item, dict):
+            continue
+        qty = _alpha_redline_num(item.get('qty'), 0.0) or 0.0
+        side = str(item.get('side') or '').strip().upper()
+        signed = -abs(qty) if side == 'SHORT' else (abs(qty) if side == 'LONG' else qty)
+        unreal_calc += _alpha_redline_num(item.get('unrealized_pnl'), 0.0) or 0.0
+        if str(item.get('symbol') or '').upper().startswith('BTC'):
+            q_contract_net += signed
+            notional = _alpha_redline_num(item.get('notional'))
+            contract_notional += abs(notional) if notional is not None else abs(signed) * price
+    unrealized = _alpha_redline_num(metrics.get('unrealized_pnl'))
+    if unrealized is None:
+        unrealized = unreal_calc
+    equity = spot_value + stable_net + unrealized
+    if equity <= 0:
+        return {**_alpha_redline_empty('权益 E ≤ 0'), 'alpha': alpha_val, 'alpha_label': alpha_label,
+                'confidence': confidence, 'data_coverage': coverage, 'alpha_updated_at': alpha_updated}
+    net_exposure = (q_spot + q_contract_net) * price
+    net_ratio = net_exposure / equity
+    contract_ratio = contract_notional / equity
+    stable_base = spot_value + stable_net
+    stable_ratio = (stable_net / stable_base) if stable_base > 0 else 0.0
+
+    def _line(key, label, current, threshold, direction, threshold_text):
+        progress = (current / threshold * 100.0) if threshold else None
+        if direction == 'max':
+            ok = current <= threshold + 1e-9
+            headroom_pp = (threshold - current) * 100.0
+            if key == 'net':
+                headroom_usdt = max(0.0, threshold * equity - net_exposure)
+            else:
+                headroom_usdt = max(0.0, threshold * equity - contract_notional)
+            if headroom_pp >= 0:
+                sub = f'距红线 +{headroom_pp:.2f}pp · 约 {headroom_usdt:,.0f} USDT'
+            else:
+                sub = f'已越线 {abs(headroom_pp):.2f}pp'
+            line = {
+                'key': key, 'label': label, 'current_pct': round(current * 100.0, 2),
+                'threshold_pct': round(threshold * 100.0, 2), 'threshold_text': threshold_text,
+                'direction': direction, 'progress_pct': round(min(progress, 999.0), 1) if progress is not None else None,
+                'headroom_pp': round(headroom_pp, 2), 'headroom_usdt': round(headroom_usdt, 2),
+                'ok': bool(ok), 'sub': sub,
+            }
+        else:
+            ok = current >= threshold - 1e-9
+            headroom_pp = (current - threshold) * 100.0
+            sub = (f'高于下限 +{headroom_pp:.2f}pp' if headroom_pp >= 0
+                   else f'低于下限 {abs(headroom_pp):.2f}pp')
+            line = {
+                'key': key, 'label': label, 'current_pct': round(current * 100.0, 2),
+                'threshold_pct': round(threshold * 100.0, 2), 'threshold_text': threshold_text,
+                'direction': direction, 'progress_pct': round(progress, 1) if progress is not None else None,
+                'headroom_pp': round(headroom_pp, 2),
+                'ok': bool(ok), 'sub': sub,
+            }
+        return line
+
+    lines = [
+        _line('net', '净敞口 N/E', net_ratio, max_net, 'max', f'上限 ≤{max_net * 100:.0f}%'),
+        _line('contract', '合约名义 C/E', contract_ratio, max_contract, 'max', f'上限 ≤{max_contract * 100:.0f}%'),
+        _line('stable', '稳定币占比', stable_ratio, stable_min, 'min', f'下限 ≥{stable_min * 100:.0f}%'),
+    ]
+    alpha_stale = False
+    if alpha_updated:
+        age = _margin_age_seconds(alpha_updated)
+        stale_hours = _alpha_redline_num((cfg.get('alpha') or {}).get('stale_hours'), 96.0) \
+            if isinstance(cfg.get('alpha'), dict) else 96.0
+        alpha_stale = age is not None and age > (stale_hours or 96.0) * 3600.0
+    band_info = None
+    if band is not None:
+        band_info = {
+            'alpha_min': _alpha_redline_num(band.get('alpha_min'), 0.0),
+            'alpha_max': _alpha_redline_num(band.get('alpha_max')),
+        }
+    return {
+        'available': True,
+        'stale': bool(stale),
+        'reason': '',
+        'alpha': alpha_val,
+        'alpha_label': alpha_label,
+        'confidence': confidence,
+        'data_coverage': coverage,
+        'alpha_updated_at': alpha_updated,
+        'alpha_stale': bool(alpha_stale),
+        'band': band_info,
+        'hold_only': bool(red_cfg.get('hold_only', False)),
+        'rule_status': str(plan.get('rule_status') or ''),
+        'rule_next_check_at': str(plan.get('rule_next_check_at') or ''),
+        'absolute_max_net_ratio': _alpha_redline_num(cfg.get('absolute_max_net_ratio')),
+        'stress_60_min_equity_ratio': stress60_min,
+        'lines': lines,
+        'all_ok': all(line['ok'] for line in lines),
+        'metrics': {
+            'price': round(price, 2),
+            'spot_value': round(spot_value, 2),
+            'stable_net': round(stable_net, 2),
+            'unrealized_pnl': round(unrealized, 2),
+            'equity': round(equity, 2),
+            'net_exposure': round(net_exposure, 2),
+            'contract_notional': round(contract_notional, 2),
+            'net_ratio': round(net_ratio, 6),
+            'contract_ratio': round(contract_ratio, 6),
+            'stable_ratio': round(stable_ratio, 6),
+        },
+    }
+
+
+def _margin_risk_ladder(metrics, stress, liquidation_price=None):
+    """价格阶梯（仓位健康侧栏）：上行情景 → 现价（居中）→ 下行情景 → 爆仓价（最底）。"""
+    price = _margin_num((metrics or {}).get('btc_price'))
+    if price is None or price <= 0:
+        return []
+    liq_price = _margin_num(liquidation_price)
+    up_rows, down_rows = [], []
+    for row in stress or []:
+        if not isinstance(row, dict):
+            continue
+        level_price = _margin_num(row.get('price'))
+        level_equity = _margin_num(row.get('equity'))
+        if level_price is None or level_equity is None or abs(level_price - price) < 0.01:
+            continue
+        item = {
+            'price': round(level_price, 2),
+            'drop_pct': round((level_price / price - 1.0) * 100.0, 2),
+            'equity': round(level_equity, 2),
+            'is_current': False,
+            'is_liquidation': False,
+        }
+        if level_price > price:
+            up_rows.append(item)
+        else:
+            if liq_price is not None and liq_price > 0 and level_price <= liq_price:
+                continue
+            down_rows.append(item)
+    up_rows.sort(key=lambda item: item['price'])
+    up_rows = sorted(up_rows[:4], key=lambda item: item['price'], reverse=True)
+    down_rows.sort(key=lambda item: item['price'], reverse=True)
+    down_rows = down_rows[:4]
+    current_equity = _margin_num((metrics or {}).get('equity'))
+    rows = up_rows + [{
+        'price': round(price, 2),
+        'drop_pct': 0.0,
+        'equity': round(current_equity, 2) if current_equity is not None else None,
+        'is_current': True,
+        'is_liquidation': False,
+    }] + down_rows
+    if liq_price is not None and liq_price > 0 and liq_price < price:
+        rows.append({
+            'price': round(liq_price, 2),
+            'drop_pct': round((liq_price / price - 1.0) * 100.0, 2),
+            'equity': None,
+            'is_current': False,
+            'is_liquidation': True,
+        })
+    return rows
 
 
 def load_margin_state():
@@ -3611,7 +3909,8 @@ def load_margin_state():
         'stable_assets': [], 'stable_net': None,
         'maintenance_margin_account': None, 'maintenance_margin_tiered': None,
         'drawdown': {}, 'drawdown_level': 'unknown', 'drawdown_label': '—',
-        'clusters': {}, 'beta_breakdown': [],
+        'clusters': {}, 'beta_breakdown': [], 'risk_ladder': [],
+        'alpha_redline': _alpha_redline_empty(),
     }
     try:
         with open(MARGIN_STATE_FILE, 'r', encoding='utf-8') as handle:
@@ -3926,6 +4225,9 @@ def load_margin_state():
         'drawdown_label': drawdown_label,
         'clusters': clusters,
         'beta_breakdown': beta_breakdown,
+        'risk_ladder': _margin_risk_ladder(
+            metrics, report.get('stress'), _margin_num(metrics.get('liquidation_price_estimate'))),
+        'alpha_redline': load_alpha_redline(metrics, stale=stale),
     }
 
 
