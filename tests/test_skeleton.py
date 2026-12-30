@@ -66,14 +66,15 @@ def test_system_map_integrity():
     assert sum(item['count'] for item in vm['counts']) == vm['total_nodes']
     # 关键节点存在
     node_ids = {node['id'] for layer in vm['layers'] for node in layer['nodes']}
-    for required in ('opencode', 'dingtalk', 'stage_a', 'bstrategy', 'margin_monitor', 'web'):
+    for required in ('opencode', 'dingtalk', 'alphaengine', 'alpha_onchain',
+                     'param_optimizer', 'bstrategy', 'margin_monitor', 'web'):
         assert required in node_ids
     # Mermaid 源码生成（含分层子图与边）
     mermaid = vm['mermaid']
     assert mermaid.startswith('%%{init')
     assert 'flowchart TB' in mermaid
     assert 'subgraph research' in mermaid
-    assert 'stage_a --> stage_b' in mermaid
+    assert 'bstrategy --> tradesync' in mermaid
     assert 'classDef live' in mermaid
 
 
