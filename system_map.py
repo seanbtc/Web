@@ -14,7 +14,7 @@ from __future__ import annotations
 from collections import Counter
 
 SCHEMA_VERSION = 1
-UPDATED_AT = '2026-12-23'
+UPDATED_AT = '2026-12-30'
 
 STATUS_LABELS = {
     'live': '已上线',
@@ -88,10 +88,10 @@ LAYERS = [
              'caps': ['隔离运行', 'JSON 契约']},
             {'id': 'longrun', 'name': '长任务守护 longrun', 'status': 'research', 'module': 'research/longrun.py',
              'desc': '长任务 detach（start/status/logs/stop）', 'caps': ['screen/setsid', '不阻塞 agent']},
-            {'id': 'alpha_onchain', 'name': 'Alpha v2 链上研究', 'status': 'research',
-             'module': 'research/alpha_onchain/cli.py',
-             'desc': 'BGeometrics+CoinMetrics → 链上分数/regime/Goldilocks/三线 v2 回测；不接 live',
-             'caps': ['日频 PIT+1D', 'H-OC1/2/3', '三线 v2 报告']},
+            {'id': 'alpha_onchain', 'name': 'Alpha 链上数据管线', 'status': 'live',
+             'module': 'AlphaEngine/tools/alpha_onchain/cli.py',
+             'desc': 'BGeometrics+CoinMetrics → btc_onchain.csv.gz（每日 cron 刷新）；含链上研究/回测，不接交易',
+             'caps': ['fetch/build 日频', 'PIT+1D', '数据质量 manifest', '不接 live']},
             {'id': 'factors', 'name': '因子库研究', 'status': 'research', 'module': 'research/factors/build.py',
              'desc': '171 因子 / 17 族（技术/资金费/OI/宏观/链上/情绪...）；产物 KlinesData/FACTORS/',
              'caps': ['因子构建', 'IC 诊断', '跨周期扫描']},
@@ -128,10 +128,10 @@ LAYERS = [
         'subtitle': '周期判断与知识沉淀',
         'nodes': [
             {'id': 'alphaengine', 'name': 'AlphaEngine', 'status': 'live', 'service': 'alphaengine',
-             'desc': '0–1 市场估值评估（AI 直接输出，0=极度低估 1=极度高估）+ 知识库；无仓位/无发单',
-             'caps': ['0–1 估值', '四档口径（极度/轻度 低估·高估）', '反馈闭环（命题/成绩单）',
-                      '估值历史/预测审计', '链上原始数据注入（AI 唯一评估）',
-                      '定量数据包（衍生品/宏观/稳定币/链上补充）', '365/730d 验证计分卡']},
+             'desc': '主脉：0–1 市场估值（AI 唯一输出，4 年周期，data_only 免费结构化数据）+ cycle_extreme（仅熊底/牛顶）+ 每日交易认知推文（仅钉钉）；无仓位/无发单',
+             'caps': ['0–1 估值（4 年周期）', '四档口径（极度/轻度 低估·高估）', 'feedback/预测审计',
+                      '链上核心 3 项 + DataPack 6 项', 'cycle_extreme（bottom/top，自我纠正）',
+                      '公开帖延迟窗口 21:30–23:00', '每日交易认知推文（09:00 仅钉钉）']},
             {'id': 'aiservice', 'name': 'AIService', 'status': 'live', 'service': 'aiservice',
              'desc': '统一 AI 网关（模型/Key/用量集中）', 'caps': ['Key 轮换', '用量日志']},
             {'id': 'kb', 'name': 'KnowledgeBase + kbbot', 'status': 'live', 'service': 'kbbot',
