@@ -103,7 +103,7 @@ REPORT = {
               'liq_distance_change': -5.0, 'price_change_pct': -3.2},
     'var': {'n': 999, 'var95_pct': 5.0, 'cvar95_pct': 7.0},
     'episodes': [{'date': '2020-03-12', 'return_pct': -39.5}],
-    'recommendations': ['F&G=10 极度恐慌；建议 AHR 节流 0.50x（仅建议）'],
+    'recommendations': ['F&G=10 极度恐慌；建议 AHR 节流 0.50x（仅建议）', '关注保证金率变化'],
     'drawdown': {
         'equity_peak': 78000.0, 'drawdown_pct': 9.06, 'max_drawdown_pct': 12.5,
         'drawdown_amount': 7071.88, 'daily_pnl': -850.0, 'daily_pnl_pct': -1.18,
@@ -158,10 +158,11 @@ def test_load_margin_state_projects_report(tmp_path, monkeypatch):
     assert view['stress'][1]['price'] == pytest.approx(40000.0)
     assert view['stress_ahr_filled'][0]['margin_ratio_pct'] == pytest.approx(0.3)
     assert [item['name'] for item in view['attribution']] == ['spot', 'ahr999']
-    assert view['sentiment']['throttle']['factor'] == pytest.approx(0.5)
+    assert 'sentiment' not in view
     assert view['trend']['beta_change'] == pytest.approx(0.2)
-    assert 'F&G=10 极度恐慌' in view['reasons']
-    assert view['recommendations']
+    assert not any('F&G' in str(item) for item in view['reasons'])
+    assert any('权益回撤' in str(item) for item in view['reasons'])
+    assert view['recommendations'] == ['关注保证金率变化']
     assert view['drawdown']['drawdown_pct'] == pytest.approx(9.06)
     assert view['drawdown']['daily_pnl_pct'] == pytest.approx(-1.18)
     assert view['drawdown_level'] == 'watch'
