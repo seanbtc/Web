@@ -253,7 +253,9 @@ def test_index_contains_margin_section(client, tmp_path, monkeypatch):
     assert '仓位健康' in html
     assert '/api/margin_status' in html
     assert '持仓 PnL' in html
-    assert 'Alpha规则V2' in html
+    assert 'Alpha规则V2' not in html
+    assert '现货 BTC' in html and '左浮亏 / 右市值' in html
+    assert 'grouped: false' in html
     assert '净 BTC 持仓' in html
     assert '浮亏折算' in html
     assert 'id="rc-hero-chips"' in html
@@ -367,3 +369,52 @@ def test_margin_history_api_returns_points(client, tmp_path, monkeypatch):
     payload = response.get_json()
     assert payload['available'] is True
     assert payload['count'] == 1
+
+
+def test_load_margin_state_risk_ladder_up_down_current_and_liquidation(tmp_path, monkeypatch):
+    report = json.loads(json.dumps(REPORT))
+    stress_template = {'is_current': False, 'margin_ratio_pct': 0.2,
+                       'liquidation_distance_pct': 50.0, 'position_pnl': {}}
+    levels = [(80000.0, 90000.0), (75000.0, 85000.0), (70000.0, 78000.0), (65000.0, 71500.0),
+              (64780.1, 70928.0), (50000.0, 52000.0), (45000.0, 41000.0),
+              (40000.0, 32000.0), (35000.0, 22000.0), (30000.0, 12000.0)]
+    report['stress'] = [dict(stress_template, price=p, equity=e, is_current=(abs(p - 64780.1) < 0.01))
+                        for p, e in levels]
+    _write_state(tmp_path, monkeypatch, report)
+    view = web.load_margin_state()
+    ladder = view['risk_ladder']
+    prices = [row['price'] for row in ladder]
+    # 上行情景(最多4) → 现价(居中) → 下行情景(最多4) → 爆仓价(最底)，整体降序
+    assert prices == sorted(prices, reverse=True)
+    current_idx = next(i for i, row in enumerate(ladder) if row['is_current'])
+    assert 0 < current_idx < len(ladder) - 1
+    assert ladder[current_idx]['price'] == pytest.approx(view['btc_price'])
+    assert ladder[current_idx]['equity'] == pytest.approx(view['equity'])
+    assert ladder[current_idx]['drop_pct'] == pytest.approx(0.0)
+    assert ladder[0]['price'] == pytest.approx(80000.0)
+    assert ladder[0]['drop_pct'] > 0
+    assert ladder[0]['is_current'] is False
+    assert prices.count(80000.0) == 1 and 85000.0 not in prices
+    assert ladder[current_idx + 1]['price'] == pytest.approx(50000.0)
+    assert ladder[current_idx + 1]['drop_pct'] < 0
+    assert ladder[-1]['is_liquidation'] is True
+    assert ladder[-1]['price'] == pytest.approx(view['liquidation_price'])
+    assert ladder[-1]['equity'] is None
+    assert ladder[-1]['drop_pct'] == pytest.approx(-71.16, abs=0.2)
+    assert all(row['is_liquidation'] is False for row in ladder[:-1])
+    assert all(row['price'] > ladder[-1]['price'] for row in ladder[:-1])
+    assert all(row['equity'] is not None and row['equity'] > 0 for row in ladder[:-1])
+
+
+def test_risk_cockpit_simplified_layout_and_ladder_label(tmp_path, monkeypatch, client):
+    _write_state(tmp_path, monkeypatch)
+    _login(client)
+    html = client.get('/').get_data(as_text=True)
+    assert '仓位风险（价格阶梯）' in html
+    assert '较现价 / 权益' in html
+    assert '权益 / 保证金率' not in html
+    assert 'id="rc-margin"' not in html
+    assert 'renderRcStress' in html
+    assert 'risk_ladder' in html
+    assert 'is-liq' in html
+    assert 'is-current' in html

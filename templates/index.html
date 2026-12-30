@@ -2008,7 +2008,7 @@
             position: relative;
             overflow: hidden;
             border-radius: 1.25rem;
-            padding: 1.1rem 1.25rem 1rem;
+            padding: 0.75rem 1.25rem 0.65rem;
             color: #e2e8f0;
             background:
                 radial-gradient(120% 140% at 0% 0%, rgba(56, 189, 248, 0.14) 0%, rgba(56, 189, 248, 0) 46%),
@@ -2080,18 +2080,18 @@
         .rc-grid {
             position: relative;
             display: grid;
-            grid-template-columns: 250px minmax(0, 1fr) 320px;
-            gap: 0.85rem;
+            grid-template-columns: 290px minmax(0, 1fr) 240px;
+            gap: 0.6rem;
         }
         .rc-card {
             background: rgba(15, 23, 42, 0.55);
             border: 1px solid rgba(148, 163, 184, 0.14);
             border-radius: 1rem;
-            padding: 0.8rem 0.85rem;
+            padding: 0.6rem 0.7rem;
             min-width: 0;
         }
         .rc-gauge-card { display: flex; flex-direction: column; align-items: center; }
-        .rc-gauge-wrap { position: relative; width: 100%; height: 150px; }
+        .rc-gauge-wrap { position: relative; width: 100%; height: 112px; }
         .rc-gauge-center {
             position: absolute;
             inset: 0;
@@ -2102,18 +2102,18 @@
             padding-bottom: 8px;
             pointer-events: none;
         }
-        .rc-score { font-size: 2.2rem; line-height: 1; font-weight: 850; color: #f8fafc; font-variant-numeric: tabular-nums; }
-        .rc-score-label { font-size: 0.62rem; color: #94a3b8; letter-spacing: 0.12em; margin-top: 0.18rem; }
-        .rc-gauge-legend { display: flex; gap: 0.7rem; font-size: 0.6rem; color: #94a3b8; margin-top: 0.2rem; }
+        .rc-score { font-size: 1.7rem; line-height: 1; font-weight: 850; color: #f8fafc; font-variant-numeric: tabular-nums; }
+        .rc-score-label { font-size: 0.6rem; color: #94a3b8; letter-spacing: 0.12em; margin-top: 0.12rem; }
+        .rc-gauge-legend { display: flex; gap: 0.7rem; font-size: 0.6rem; color: #94a3b8; margin-top: 0.1rem; }
         .rc-dot { display: inline-block; width: 6px; height: 6px; border-radius: 999px; margin-right: 3px; }
         .rc-dot-green { background: #22c55e; }
         .rc-dot-amber { background: #f59e0b; }
         .rc-dot-red { background: #ef4444; }
-        .rc-top-risk { margin-top: 0.55rem; font-size: 0.66rem; line-height: 1.35; color: #cbd5e1; text-align: center; }
+        .rc-top-risk { margin-top: 0.4rem; font-size: 0.62rem; line-height: 1.3; color: #cbd5e1; text-align: center; }
         .rc-main-card { display: flex; flex-direction: column; }
-        .rc-hero { display: flex; justify-content: space-between; gap: 0.8rem; align-items: flex-start; }
-        .rc-hero-label { font-size: 0.64rem; color: #94a3b8; letter-spacing: 0.08em; }
-        .rc-hero-value { font-size: 2.15rem; line-height: 1.05; font-weight: 850; color: #f8fafc; font-variant-numeric: tabular-nums; }
+        .rc-hero { display: flex; justify-content: space-between; gap: 0.7rem; align-items: flex-start; }
+        .rc-hero-label { font-size: 0.62rem; color: #94a3b8; letter-spacing: 0.08em; }
+        .rc-hero-value { font-size: 1.55rem; line-height: 1.05; font-weight: 850; color: #f8fafc; font-variant-numeric: tabular-nums; }
         .rc-hero-side { display: flex; gap: 0.4rem; flex-wrap: wrap; justify-content: flex-end; }
         .rc-beta-chip { font-size: 0.64rem; font-weight: 700; padding: 0.2rem 0.45rem; border-radius: 999px; border: 1px solid transparent; white-space: nowrap; }
         .rc-beta-long { background: rgba(56, 189, 248, 0.12); color: #7dd3fc; border-color: rgba(56, 189, 248, 0.25); }
@@ -2143,56 +2143,66 @@
         .rc-exposure-axis { display: flex; justify-content: space-between; font-size: 0.56rem; color: #64748b; margin-top: 0.2rem; font-variant-numeric: tabular-nums; }
         .rc-exposure-legend { display: flex; flex-wrap: wrap; gap: 0.35rem 0.7rem; margin-top: 0.35rem; font-size: 0.6rem; color: #94a3b8; }
         .rc-exposure-legend span { display: inline-flex; align-items: center; gap: 0.25rem; }
-        .rc-metrics { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.5rem; margin-top: 0.8rem; }
-        .rc-metric { background: rgba(2, 6, 23, 0.28); border: 1px solid rgba(148, 163, 184, 0.12); border-radius: 0.7rem; padding: 0.5rem 0.55rem; min-width: 0; }
-        .rc-metric-label { font-size: 0.62rem; color: #94a3b8; }
-        .rc-metric-value { font-size: 1.05rem; font-weight: 800; color: #f8fafc; font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-        .rc-metric-sub { font-size: 0.58rem; color: #64748b; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .rc-metrics { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.4rem; margin-top: 0.5rem; }
+        .rc-metric { background: rgba(2, 6, 23, 0.28); border: 1px solid rgba(148, 163, 184, 0.12); border-radius: 0.6rem; padding: 0.36rem 0.5rem; min-width: 0; }
+        .rc-metric-label { font-size: 0.6rem; color: #94a3b8; }
+        .rc-metric-value { font-size: 0.98rem; font-weight: 800; color: #f8fafc; font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .rc-metric-sub { font-size: 0.56rem; color: #64748b; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
         .rc-value-warn { color: #fcd34d !important; }
         .rc-value-danger { color: #fca5a5 !important; }
         .rc-value-ok { color: #86efac !important; }
         .rc-side-card { display: flex; flex-direction: column; }
         .rc-side-head { display: flex; justify-content: space-between; gap: 0.4rem; font-size: 0.66rem; color: #cbd5e1; font-weight: 700; }
         .rc-side-hint { font-size: 0.58rem; color: #64748b; font-weight: 500; }
-        .rc-side-head-trend { margin-top: 0.7rem; }
-        .rc-stress-list { display: flex; flex-direction: column; gap: 0.25rem; margin-top: 0.4rem; }
+        .rc-side-head-trend { margin-top: 0.45rem; }
+        .rc-stress-list { display: flex; flex-direction: column; gap: 0.18rem; margin-top: 0.3rem; }
         .rc-stress-row {
             display: grid;
-            grid-template-columns: 1fr auto auto;
-            gap: 0.5rem;
+            grid-template-columns: minmax(0, 1fr) auto auto;
+            gap: 0.32rem;
             align-items: center;
-            padding: 0.28rem 0.35rem;
+            padding: 0.2rem 0.3rem;
             border-radius: 0.45rem;
-            font-size: 0.64rem;
+            font-size: 0.6rem;
             font-variant-numeric: tabular-nums;
         }
         .rc-stress-row.is-current { background: rgba(56, 189, 248, 0.1); border: 1px solid rgba(56, 189, 248, 0.2); }
+        .rc-stress-row.is-liq { background: rgba(239, 68, 68, 0.1); border: 1px solid rgba(239, 68, 68, 0.28); }
         .rc-stress-price { color: #cbd5e1; }
+        .rc-stress-drop { color: #b45309; text-align: right; }
+        .rc-stress-drop.is-up { color: #15803d; }
         .rc-stress-equity { color: #e2e8f0; text-align: right; }
         .rc-stress-margin { text-align: right; font-weight: 700; }
-        .rc-spark { position: relative; height: 92px; margin-top: 0.3rem; }
-        .rc-footer { position: relative; display: grid; grid-template-columns: 1fr 1fr; gap: 0.85rem; margin-top: 0.85rem; }
-        .rc-note-block { background: rgba(15, 23, 42, 0.45); border: 1px solid rgba(148, 163, 184, 0.12); border-radius: 0.8rem; padding: 0.55rem 0.65rem; }
-        .rc-note-title { display: block; font-size: 0.62rem; color: #94a3b8; font-weight: 700; margin-bottom: 0.3rem; letter-spacing: 0.08em; }
+        .rc-stress-liq { color: #fca5a5 !important; font-weight: 800; }
+        .rc-stress-row.is-liq .rc-stress-price { color: #fca5a5; font-weight: 800; }
+        .rc-stress-row.is-liq .rc-stress-drop { color: #fca5a5; font-weight: 700; }
+        .rc-stress-row.is-current .rc-stress-price { font-weight: 800; }
+        .rc-stress-row.is-current .rc-stress-drop { color: #94a3b8; }
+        .rc-spark { position: relative; height: 62px; margin-top: 0.2rem; }
+        .rc-footer { position: relative; display: grid; grid-template-columns: 1fr 1fr; gap: 0.6rem; margin-top: 0.6rem; }
+        .rc-note-block { background: rgba(15, 23, 42, 0.45); border: 1px solid rgba(148, 163, 184, 0.12); border-radius: 0.8rem; padding: 0.42rem 0.55rem; }
+        .rc-note-title { display: block; font-size: 0.6rem; color: #94a3b8; font-weight: 700; margin-bottom: 0.18rem; letter-spacing: 0.08em; }
         .rc-chips { display: flex; flex-wrap: wrap; gap: 0.35rem; }
         .rc-chip { font-size: 0.62rem; line-height: 1.25; color: #cbd5e1; background: rgba(148, 163, 184, 0.08); border: 1px solid rgba(148, 163, 184, 0.14); border-radius: 999px; padding: 0.2rem 0.5rem; }
         .rc-chip.rc-chip-danger { color: #fca5a5; border-color: rgba(239, 68, 68, 0.25); background: rgba(239, 68, 68, 0.08); }
         .rc-chip.rc-chip-warn { color: #fcd34d; border-color: rgba(245, 158, 11, 0.25); background: rgba(245, 158, 11, 0.08); }
         @media (max-width: 1280px) {
-            .rc-grid { grid-template-columns: 220px minmax(0, 1fr) 280px; }
-            .rc-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+            .rc-grid { grid-template-columns: 260px minmax(0, 1fr) 220px; }
+            .rc-metrics { grid-template-columns: repeat(3, minmax(0, 1fr)); }
         }
         @media (max-width: 1024px) {
             .rc-grid { grid-template-columns: 1fr 1fr; }
             .rc-side-card { grid-column: 1 / -1; }
         }
         @media (max-width: 720px) {
-            .rc-shell { padding: 0.8rem 0.7rem 0; }
-            .rc-panel { padding: 0.9rem; }
+            .rc-shell { padding: 0; }
+            .rc-panel { padding: 0.7rem 0.75rem; }
             .rc-grid { grid-template-columns: 1fr; }
             .rc-side-card { grid-column: auto; }
             .rc-footer { grid-template-columns: 1fr; }
-            .rc-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+            .rc-metrics { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.3rem; }
+            .rc-metric { padding: 0.32rem 0.4rem; }
+            .rc-metric-value { font-size: 0.88rem; }
         }
 
         /* ===== 风险驾驶舱：浅色默认主题 + 全宽贴边 ===== */
@@ -2201,7 +2211,7 @@
             border-radius: 0;
             border-left: 0;
             border-right: 0;
-            padding: 1.05rem 1.5rem 1rem;
+            padding: 0.7rem 1.25rem 0.6rem;
             color: #0f172a;
             background:
                 radial-gradient(90% 120% at 0% 0%, rgba(0, 113, 227, 0.08) 0%, rgba(0, 113, 227, 0) 46%),
@@ -2257,9 +2267,9 @@
         .rc-pnl-equity { height: 100%; background: #22c55e; }
         .rc-pnl-loss { height: 100%; background: #ef4444; }
         .rc-pnl-sub { margin-top: 0.25rem; font-size: 0.58rem; color: #64748b; font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-        .rc-asset-chart { margin-top: 0.55rem; padding: 0.45rem 0.55rem; border: 1px solid #e2e8f0; border-radius: 0.6rem; background: #f8fafc; }
+        .rc-asset-chart { margin-top: 0.4rem; padding: 0.35rem 0.5rem; border: 1px solid #e2e8f0; border-radius: 0.6rem; background: #f8fafc; }
         .rc-asset-note { color: #64748b; font-size: 0.58rem; font-variant-numeric: tabular-nums; white-space: nowrap; }
-        .rc-asset-canvas { position: relative; height: 195px; margin-top: 0.35rem; }
+        .rc-asset-canvas { position: relative; height: 132px; margin-top: 0.25rem; }
         .rc-asset-legend { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.15rem 0.55rem; margin-top: 0.25rem; font-size: 0.58rem; color: #475569; font-variant-numeric: tabular-nums; }
         .rc-asset-legend-row { display: flex; align-items: center; justify-content: space-between; gap: 0.35rem; min-width: 0; }
         .rc-asset-legend-row .rc-asset-name { display: inline-flex; align-items: center; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -2271,13 +2281,51 @@
         .rc-side-hint { color: #94a3b8; }
         .rc-stress-row { color: #475569; }
         .rc-stress-row.is-current { background: rgba(0, 113, 227, 0.06); border-color: rgba(0, 113, 227, 0.18); }
+        .rc-stress-row.is-liq { background: rgba(239, 68, 68, 0.07); border-color: rgba(239, 68, 68, 0.26); }
         .rc-stress-price { color: #475569; }
+        .rc-stress-drop { color: #b45309; }
+        .rc-stress-drop.is-up { color: #15803d; }
         .rc-stress-equity { color: #0f172a; }
+        .rc-stress-liq { color: #b91c1c !important; }
+        .rc-stress-row.is-liq .rc-stress-price { color: #b91c1c; }
+        .rc-stress-row.is-liq .rc-stress-drop { color: #b91c1c; }
+        .rc-stress-row.is-current .rc-stress-price { color: #0369a1; }
+        .rc-stress-row.is-current .rc-stress-drop { color: #64748b; }
         .rc-note-block { background: #f8fafc; border-color: #e2e8f0; }
         .rc-note-title { color: #64748b; }
         .rc-chip { color: #475569; background: #f1f5f9; border-color: #e2e8f0; }
         .rc-chip.rc-chip-danger { color: #b91c1c; border-color: rgba(239, 68, 68, 0.24); background: rgba(239, 68, 68, 0.06); }
         .rc-chip.rc-chip-warn { color: #b45309; border-color: rgba(245, 158, 11, 0.24); background: rgba(245, 158, 11, 0.06); }
+        /* ===== 仓位健康 · Alpha 仓位红线进度 ===== */
+        .rc-alpha-mini { margin-top: 0.4rem; width: 100%; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 0.65rem; padding: 0.35rem 0.4rem; display: flex; flex-direction: column; flex: 1 1 auto; }
+        .rc-alpha-head { display: flex; justify-content: space-between; align-items: center; gap: 0.3rem; flex-wrap: wrap; }
+        .rc-alpha-title-wrap { display: flex; align-items: center; gap: 0.3rem; flex-wrap: wrap; }
+        .rc-alpha-title { font-size: 0.66rem; font-weight: 750; color: #0f172a; }
+        .rc-alpha-badge { font-size: 0.54rem; font-weight: 800; padding: 0.1rem 0.38rem; border-radius: 999px; border: 1px solid transparent; white-space: nowrap; }
+        .rc-alpha-badge.rc-alpha-ok { background: rgba(34, 197, 94, 0.12); color: #15803d; border-color: rgba(34, 197, 94, 0.3); }
+        .rc-alpha-badge.rc-alpha-warn { background: rgba(245, 158, 11, 0.14); color: #b45309; border-color: rgba(245, 158, 11, 0.34); }
+        .rc-alpha-badge.rc-alpha-danger { background: rgba(239, 68, 68, 0.12); color: #b91c1c; border-color: rgba(239, 68, 68, 0.3); }
+        .rc-alpha-badge.rc-alpha-na { background: rgba(100, 116, 139, 0.12); color: #475569; border-color: rgba(100, 116, 139, 0.28); }
+        .rc-alpha-meta { display: none; }
+        .rc-alpha-band { font-size: 0.54rem; color: #64748b; margin-top: 0.14rem; line-height: 1.25; font-variant-numeric: tabular-nums; white-space: normal; overflow: visible; text-overflow: clip; }
+        .rc-alpha-grid { display: flex; flex-direction: column; gap: 0.22rem; margin-top: 0.28rem; flex: 1 1 auto; justify-content: space-between; }
+        .rc-alpha-item { background: #fff; border: 1px solid #e2e8f0; border-radius: 0.45rem; padding: 0.18rem 0.35rem; min-width: 0; flex: 1 1 0; display: flex; flex-direction: column; justify-content: center; }
+        .rc-alpha-top { display: flex; justify-content: space-between; align-items: baseline; gap: 0.25rem; }
+        .rc-alpha-label { flex: 1 1 auto; font-size: 0.58rem; font-weight: 700; color: #334155; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .rc-alpha-thr { font-size: 0.52rem; color: #64748b; font-variant-numeric: tabular-nums; white-space: nowrap; }
+        .rc-alpha-cur-row { display: flex; align-items: baseline; gap: 0.22rem; }
+        .rc-alpha-cur { font-size: 0.82rem; font-weight: 850; font-variant-numeric: tabular-nums; line-height: 1.08; }
+        .rc-alpha-cur.rc-alpha-cur-ok { color: #15803d; }
+        .rc-alpha-cur.rc-alpha-cur-warn { color: #b45309; }
+        .rc-alpha-cur.rc-alpha-cur-danger { color: #b91c1c; }
+        .rc-alpha-track { height: 5px; border-radius: 999px; background: #e2e8f0; overflow: hidden; margin-top: 0.16rem; }
+        .rc-alpha-fill { height: 100%; width: 0%; border-radius: 999px; transition: width 0.35s ease; }
+        .rc-alpha-fill.is-ok { background: #22c55e; }
+        .rc-alpha-fill.is-warn { background: #f59e0b; }
+        .rc-alpha-fill.is-danger { background: #ef4444; }
+        /* 主卡撑满行高：资产结构图吃掉底部空白 */
+        .rc-main-card > .rc-asset-chart { flex: 1 1 auto; display: flex; flex-direction: column; }
+        .rc-main-card > .rc-asset-chart .rc-asset-canvas { flex: 1 1 auto; height: auto; min-height: 132px; }
 
         /* ===== 宽屏策略布局：恢复三栏，按内容高度，不压缩 ===== */
         @media (min-width: 1200px) {
@@ -2466,6 +2514,17 @@
                         <span><i class="rc-dot rc-dot-red"></i>高</span>
                     </div>
                     <div id="rc-top-risk" class="rc-top-risk">—</div>
+                    <div class="rc-alpha-mini" id="rc-alpha-card">
+                        <div class="rc-alpha-head">
+                            <div class="rc-alpha-title-wrap">
+                                <span class="rc-alpha-title">仓位红线进度</span>
+                                <span id="rc-alpha-badge" class="rc-alpha-badge rc-alpha-na">无数据</span>
+                            </div>
+                        </div>
+                        <div id="rc-alpha-band" class="rc-alpha-band"></div>
+                        <div id="rc-alpha-lines" class="rc-alpha-grid"></div>
+                        <span id="rc-alpha-meta" class="rc-alpha-meta"></span>
+                    </div>
                 </div>
 
                 <div class="rc-card rc-main-card">
@@ -2488,11 +2547,6 @@
                             <div id="rc-drawdown-sub" class="rc-metric-sub">峰值 —</div>
                         </div>
                         <div class="rc-metric">
-                            <div class="rc-metric-label">保证金率</div>
-                            <div id="rc-margin" class="rc-metric-value">—</div>
-                            <div id="rc-margin-sub" class="rc-metric-sub">维持 —</div>
-                        </div>
-                        <div class="rc-metric">
                             <div class="rc-metric-label">距爆仓</div>
                             <div id="rc-liq" class="rc-metric-value">—</div>
                             <div id="rc-liq-sub" class="rc-metric-sub">爆仓价 —</div>
@@ -2500,7 +2554,7 @@
                     </div>
                     <div class="rc-asset-chart" id="rc-asset-chart-wrap">
                         <div class="rc-pnl-head">
-                            <span>资产 / 仓位结构（USD）</span>
+                            <span>资产 / 仓位结构（USD · 左浮亏 / 右市值）</span>
                             <span id="rc-asset-total" class="rc-asset-note">—</span>
                         </div>
                         <div class="rc-asset-canvas"><canvas id="rcAssetChart"></canvas></div>
@@ -2509,7 +2563,7 @@
 
                 <div class="rc-card rc-side-card">
                     <div class="rc-side-head">
-                        <span>压力情景</span><span class="rc-side-hint">权益 / 保证金率</span>
+                        <span>仓位风险（价格阶梯）</span><span class="rc-side-hint">较现价 / 权益</span>
                     </div>
                     <div id="rc-stress" class="rc-stress-list"></div>
                     <div class="rc-side-head rc-side-head-trend">
@@ -2519,7 +2573,7 @@
                 </div>
             </div>
 
-            <div class="rc-footer">
+                <div class="rc-footer">
                 <div class="rc-note-block">
                     <span class="rc-note-title">触发</span>
                     <div id="rc-reasons" class="rc-chips"></div>
@@ -2909,7 +2963,7 @@
                             <tbody class="bg-white divide-y divide-gray-200" id="margin-attribution-body">
                                 {% for row in margin.attribution %}
                                 <tr>
-                                    <td class="px-2 py-1.5">{{ {'spot': '现货', 'alpha_v2': 'Alpha规则V2', 'ahr999': 'AHR', 'bstrategy': 'B策略'}.get(row.name, row.name) }}</td>
+                                    <td class="px-2 py-1.5">{{ {'spot': '现货', 'alpha_v2': '合约', 'ahr999': 'AHR', 'bstrategy': 'B策略'}.get(row.name, row.name) }}</td>
                                     <td class="px-2 py-1.5 text-right">{{ '%.4f'|format(row.qty or 0) }} BTC</td>
                                     <td class="px-2 py-1.5 text-right">{{ '{:,.0f}'.format(row.notional or 0) }}</td>
                                     <td class="px-2 py-1.5 text-right {% if row.unrealized_pnl is not none and row.unrealized_pnl < 0 %}text-red-600{% elif row.unrealized_pnl %}text-green-600{% endif %}">{{ '%+.0f'|format(row.unrealized_pnl or 0) }}</td>
@@ -3075,7 +3129,7 @@
             });
 
             function rcDisplayName(name) {
-                return {spot: '现货', alpha_v2: 'Alpha规则V2', ahr999: 'AHR', bstrategy: 'B策略'}[name] || name;
+                return {spot: '现货', alpha_v2: '合约', ahr999: 'AHR', bstrategy: 'B策略'}[name] || name;
             }
             function rcExposureColor(index) {
                 return ['#38bdf8', '#22d3ee', '#2dd4bf', '#a78bfa', '#f59e0b', '#ef4444'][index % 6];
@@ -3144,24 +3198,27 @@
                 id: 'rcAssetValueLabels',
                 afterDatasetsDraw: function (chart) {
                     if (!chart || !chart.canvas || chart.canvas.id !== 'rcAssetChart') return;
-                    const meta = chart.getDatasetMeta(0);
-                    const ds = chart.data && chart.data.datasets && chart.data.datasets[0];
-                    if (!meta || !ds) return;
+                    const datasets = (chart.data && chart.data.datasets) || [];
                     const ctx = chart.ctx;
                     ctx.save();
                     ctx.font = '600 9px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
                     ctx.textBaseline = 'middle';
-                    meta.data.forEach(function (bar, idx) {
-                        const raw = Number(ds.data[idx] || 0);
-                        const text = (raw >= 0 ? '+' : '-') + '$' + fmt(Math.abs(raw), 0);
-                        ctx.fillStyle = raw < 0 ? '#b91c1c' : '#166534';
-                        if (raw >= 0) {
-                            ctx.textAlign = 'left';
-                            ctx.fillText(text, bar.x + 4, bar.y);
-                        } else {
-                            ctx.textAlign = 'right';
-                            ctx.fillText(text, bar.x - 4, bar.y);
-                        }
+                    datasets.forEach(function (ds, di) {
+                        const meta = chart.getDatasetMeta(di);
+                        if (!meta || meta.hidden) return;
+                        (meta.data || []).forEach(function (bar, idx) {
+                            const raw = Number(ds.data[idx] || 0);
+                            if (!isFinite(raw) || Math.abs(raw) < 1) return;
+                            const text = (raw >= 0 ? '+' : '-') + '$' + fmt(Math.abs(raw), 0);
+                            ctx.fillStyle = raw < 0 ? '#b91c1c' : '#166534';
+                            if (raw >= 0) {
+                                ctx.textAlign = 'left';
+                                ctx.fillText(text, bar.x + 4, bar.y);
+                            } else {
+                                ctx.textAlign = 'right';
+                                ctx.fillText(text, bar.x - 4, bar.y);
+                            }
+                        });
                     });
                     ctx.restore();
                 }
@@ -3170,59 +3227,70 @@
                 m = m || {};
                 const canvas = document.getElementById('rcAssetChart');
                 const note = document.getElementById('rc-asset-total');
-                const items = [];
+                const rows = [];
+                const spotRow = {
+                    label: '现货 BTC', loss: 0, value: 0,
+                    lossColor: '#e11d48', valueColor: '#3b82f6',
+                    lossDetail: '', valueDetail: ''
+                };
+                const contractRow = {
+                    label: '合约', loss: 0, value: 0,
+                    lossColor: '#f97316', valueColor: '#06b6d4',
+                    lossDetail: '', valueDetail: ''
+                };
+                const otherRows = [];
                 (m.attribution || []).forEach(function (a, index) {
-                    const value = Number(a.notional || 0);
-                    if (!isFinite(value) || value === 0) return;
+                    const notional = Number(a.notional || 0);
                     const isSpot = a.name === 'spot';
-                    const isAlpha = a.name === 'alpha_v2';
-                    const detailParts = [];
-                    if (rcHasValue(a.qty)) detailParts.push(fmt(Number(a.qty), 4) + ' BTC');
-                    if (rcHasValue(a.unrealized_pnl) && Number(a.unrealized_pnl) !== 0) {
-                        detailParts.push('浮亏 ' + signed(Number(a.unrealized_pnl), 0));
+                    const isContract = a.name === 'alpha_v2';
+                    if (!isSpot && !isContract) {
+                        if (!isFinite(notional) || notional === 0) return;
+                        otherRows.push({
+                            label: rcDisplayName(a.name),
+                            loss: 0, value: notional,
+                            lossColor: '#ef4444', valueColor: rcExposureColor(index),
+                            lossDetail: '',
+                            valueDetail: rcHasValue(a.qty) ? fmt(Number(a.qty), 4) + ' BTC' : ''
+                        });
+                        return;
                     }
-                    items.push({
-                        name: isSpot ? '现货 BTC' : (isAlpha ? 'Alpha规则V2' : rcDisplayName(a.name)),
-                        value: value,
-                        detail: detailParts.join(' · '),
-                        color: isSpot ? '#3b82f6' : (isAlpha ? '#06b6d4' : rcExposureColor(index))
-                    });
+                    const row = isSpot ? spotRow : contractRow;
+                    if (isFinite(notional)) row.value += notional;
+                    if (rcHasValue(a.qty)) row.valueDetail = fmt(Number(a.qty), 4) + ' BTC';
                 });
+                // 现货 BTC：左浮亏 / 右仓位价值（同一行）；合约：左浮亏 / 右名义价值（同一行）
+                if (rcHasValue(m.spot_unrealized_pnl)) spotRow.loss = Number(m.spot_unrealized_pnl);
+                const spotLossParts = [];
+                if (rcHasValue(m.spot_pnl_btc_equiv)) spotLossParts.push('≈ ' + fmt(Number(m.spot_pnl_btc_equiv), 4) + ' BTC');
+                if (rcHasValue(m.spot_unrealized_pct)) spotLossParts.push('占成本 ' + fmt(Number(m.spot_unrealized_pct), 1) + '%');
+                if (rcHasValue(m.spot_breakeven_pct)) spotLossParts.push('回本 ' + fmt(Number(m.spot_breakeven_pct), 1) + '%');
+                if (rcHasValue(m.spot_cost_avg_price)) spotLossParts.push('均价 $' + price(m.spot_cost_avg_price));
+                spotRow.lossDetail = spotLossParts.join(' · ');
+
+                if (rcHasValue(m.futures_unrealized_pnl)) contractRow.loss = Number(m.futures_unrealized_pnl);
+                const futParts = [];
+                if (rcHasValue(m.futures_pnl_btc_equiv)) futParts.push('≈ ' + fmt(Number(m.futures_pnl_btc_equiv), 4) + ' BTC');
+                if (rcHasValue(m.futures_pnl_equity_pct)) futParts.push('占权益 ' + fmt(Number(m.futures_pnl_equity_pct), 1) + '%');
+                if (rcHasValue(m.breakeven_pct)) futParts.push('回本 ' + fmt(Number(m.breakeven_pct), 1) + '%');
+                contractRow.lossDetail = futParts.join(' · ');
+
+                if (Math.abs(spotRow.value) > 0 || Math.abs(spotRow.loss) > 0) rows.push(spotRow);
+                if (Math.abs(contractRow.value) > 0 || Math.abs(contractRow.loss) > 0) rows.push(contractRow);
+                otherRows.forEach(function (row) { rows.push(row); });
                 (m.stable_assets || []).forEach(function (s) {
                     const value = Number(s.usd_value || 0);
                     if (!isFinite(value) || value === 0) return;
-                    items.push({
-                        name: s.asset,
-                        value: value,
-                        detail: signed(s.balance, 4) + ' ' + s.asset,
-                        color: value < 0 ? '#ef4444' : '#22c55e'
+                    const detail = signed(s.balance, 4) + ' ' + s.asset;
+                    rows.push({
+                        label: s.asset,
+                        loss: value < 0 ? value : 0,
+                        value: value > 0 ? value : 0,
+                        lossColor: '#ef4444',
+                        valueColor: '#22c55e',
+                        lossDetail: detail,
+                        valueDetail: detail
                     });
                 });
-                if (rcHasValue(m.futures_unrealized_pnl) && Number(m.futures_unrealized_pnl) !== 0) {
-                    const futParts = [];
-                    if (rcHasValue(m.futures_pnl_btc_equiv)) futParts.push('≈ ' + fmt(Number(m.futures_pnl_btc_equiv), 4) + ' BTC');
-                    if (rcHasValue(m.futures_pnl_equity_pct)) futParts.push('占权益 ' + fmt(Number(m.futures_pnl_equity_pct), 1) + '%');
-                    if (rcHasValue(m.breakeven_pct)) futParts.push('回本 ' + fmt(Number(m.breakeven_pct), 1) + '%');
-                    items.push({
-                        name: '合约浮亏',
-                        value: Number(m.futures_unrealized_pnl),
-                        detail: futParts.join(' · '),
-                        color: '#f97316'
-                    });
-                }
-                if (rcHasValue(m.spot_unrealized_pnl) && Number(m.spot_unrealized_pnl) !== 0) {
-                    const spotParts = [];
-                    if (rcHasValue(m.spot_pnl_btc_equiv)) spotParts.push('≈ ' + fmt(Number(m.spot_pnl_btc_equiv), 4) + ' BTC');
-                    if (rcHasValue(m.spot_unrealized_pct)) spotParts.push('占成本 ' + fmt(Number(m.spot_unrealized_pct), 1) + '%');
-                    if (rcHasValue(m.spot_breakeven_pct)) spotParts.push('回本 ' + fmt(Number(m.spot_breakeven_pct), 1) + '%');
-                    if (rcHasValue(m.spot_cost_avg_price)) spotParts.push('均价 $' + price(m.spot_cost_avg_price));
-                    items.push({
-                        name: '现货浮亏',
-                        value: Number(m.spot_unrealized_pnl),
-                        detail: spotParts.join(' · '),
-                        color: '#e11d48'
-                    });
-                }
                 if (note) {
                     if (rcHasValue(m.unrealized_pnl)) {
                         note.textContent = '浮亏合计 ' + signed(Number(m.unrealized_pnl), 0)
@@ -3232,18 +3300,33 @@
                     }
                 }
                 if (!canvas || typeof Chart === 'undefined') return;
-                if (!items.length) {
+                if (!rows.length) {
                     if (rcAssetChart) { rcAssetChart.destroy(); rcAssetChart = null; }
                     return;
                 }
+                const lossData = rows.map(function (r) {
+                    const raw = Number(r.loss || 0);
+                    return raw < 0 ? raw : 0;
+                });
+                const valueData = rows.map(function (r) {
+                    const pos = Number(r.value || 0);
+                    const extra = Number(r.loss || 0) > 0 ? Number(r.loss || 0) : 0;
+                    return pos + extra;
+                });
                 const chartData = {
-                    labels: items.map(function (x) { return x.name; }),
-                    datasets: [{
-                        data: items.map(function (x) { return x.value; }),
-                        backgroundColor: items.map(function (x) { return x.color; }),
-                        borderRadius: 5,
-                        barThickness: 13,
-                    }],
+                    labels: rows.map(function (x) { return x.label; }),
+                    datasets: [
+                        {
+                            label: '浮亏', data: lossData,
+                            backgroundColor: rows.map(function (x) { return x.lossColor; }),
+                            borderRadius: 4, barThickness: 10, grouped: false,
+                        },
+                        {
+                            label: '价值', data: valueData,
+                            backgroundColor: rows.map(function (x) { return x.valueColor; }),
+                            borderRadius: 4, barThickness: 10, grouped: false,
+                        },
+                    ],
                 };
                 const options = {
                     indexAxis: 'y',
@@ -3255,10 +3338,12 @@
                         tooltip: {
                             callbacks: {
                                 label: function (ctx) {
-                                    const item = items[ctx.dataIndex] || {};
+                                    const row = rows[ctx.dataIndex] || {};
                                     const val = Number(ctx.parsed.x || 0);
-                                    return (val >= 0 ? '+' : '-') + '$' + fmt(Math.abs(val), 0)
-                                        + (item.detail ? ' · ' + item.detail : '');
+                                    const detail = ctx.datasetIndex === 0 ? row.lossDetail : row.valueDetail;
+                                    return (ctx.dataset && ctx.dataset.label ? ctx.dataset.label + ' ' : '')
+                                        + (val >= 0 ? '+' : '-') + '$' + fmt(Math.abs(val), 0)
+                                        + (detail ? ' · ' + detail : '');
                                 }
                             }
                         }
@@ -3297,29 +3382,29 @@
             function renderRcStress(m) {
                 const host = document.getElementById('rc-stress');
                 if (!host) return;
-                const allRows = (m.stress || []).filter(function (row) {
-                    return row && row.price !== null && row.price !== undefined;
-                });
-                const focus = allRows.filter(function (row) {
-                    if (row.is_current) return true;
-                    return [40000, 35000, 30000].some(function (price) {
-                        return Math.abs(Number(row.price) - price) < 1;
-                    });
-                });
-                const rows = (focus.length ? focus : allRows).slice(0, 5);
+                const rows = (m && m.risk_ladder) || [];
+                if (!rows.length) {
+                    host.innerHTML = '<div class="rc-stress-row"><span class="rc-stress-price">—</span></div>';
+                    return;
+                }
                 host.innerHTML = rows.map(function (row) {
-                    const priceText = row.is_current
-                        ? '现价' : Math.round(Number(row.price)).toLocaleString('en-US');
-                    const margin = rcHasValue(row.margin_ratio_pct)
-                        ? fmt(row.margin_ratio_pct, 2) + '%' : '—';
-                    const mm = Number(row.margin_ratio_pct || 0);
-                    const cls = mm >= 3 ? 'rc-value-danger' : (mm >= 1.5 ? 'rc-value-warn' : '');
-                    return '<div class="rc-stress-row' + (row.is_current ? ' is-current' : '') + '">'
+                    const isLiq = !!row.is_liquidation;
+                    const isCur = !!row.is_current;
+                    const priceNumber = Number(row.price);
+                    const priceText = (isLiq ? '爆仓价 ' : (isCur ? '现价 ' : ''))
+                        + (isFinite(priceNumber) ? priceNumber.toLocaleString('en-US', {maximumFractionDigits: 0}) : '—');
+                    const dropVal = Number(row.drop_pct || 0);
+                    const drop = isCur ? '—'
+                        : (rcHasValue(row.drop_pct)
+                            ? (dropVal > 0 ? '+' : '') + fmt(dropVal, 1) + '%' : '—');
+                    const dropCls = (!isCur && !isLiq && dropVal > 0) ? ' is-up' : '';
+                    const third = isLiq ? '强平' : price(row.equity);
+                    return '<div class="rc-stress-row' + (isCur ? ' is-current' : '') + (isLiq ? ' is-liq' : '') + '">'
                         + '<span class="rc-stress-price">' + esc(priceText) + '</span>'
-                        + '<span class="rc-stress-equity">' + price(row.equity) + '</span>'
-                        + '<span class="rc-stress-margin ' + cls + '">' + margin + '</span>'
+                        + '<span class="rc-stress-drop' + dropCls + '">' + esc(drop) + '</span>'
+                        + '<span class="rc-stress-equity' + (isLiq ? ' rc-stress-liq' : '') + '">' + esc(third) + '</span>'
                         + '</div>';
-                }).join('') || '<div class="rc-stress-row"><span class="rc-stress-price">—</span></div>';
+                }).join('');
             }
             function renderRcTrend() {
                 if (typeof Chart === 'undefined') return;
@@ -3373,19 +3458,117 @@
                     renderRcTrend();
                 } catch (e) { /* 只读；失败保留上次趋势 */ }
             }
+            function rcAlphaLevel(ok, progress, direction) {
+                if (!ok) return 'danger';
+                if (direction === 'min') return progress < 110 ? 'warn' : 'ok';
+                return progress >= 90 ? 'warn' : 'ok';
+            }
+            function renderAlphaRedline(m) {
+                const r = m && m.alpha_redline ? m.alpha_redline : null;
+                const badge = document.getElementById('rc-alpha-badge');
+                const bandEl = document.getElementById('rc-alpha-band');
+                const metaEl = document.getElementById('rc-alpha-meta');
+                const linesEl = document.getElementById('rc-alpha-lines');
+                const noteEl = document.getElementById('rc-alpha-note');
+                const cardEl = document.getElementById('rc-alpha-card');
+                if (!linesEl) return;
+                if (!r || !r.available) {
+                    if (badge) {
+                        badge.textContent = (r && r.reason) ? r.reason : '无数据';
+                        badge.className = 'rc-alpha-badge rc-alpha-na';
+                    }
+                    if (bandEl) bandEl.textContent = '';
+                    if (metaEl) metaEl.textContent = '';
+                    linesEl.innerHTML = '<div class="rc-alpha-item" style="grid-column: 1 / -1;">红线进度暂无数据（需保证金监控与 Alpha 红线配置）</div>';
+                    if (noteEl) noteEl.textContent = '';
+                    if (cardEl) cardEl.title = '';
+                    return;
+                }
+                const band = r.band || {};
+                const hasBand = band.alpha_min !== null && band.alpha_min !== undefined;
+                const bandText = hasBand
+                    ? ('档位 ' + fmt(band.alpha_min, 2) + (band.alpha_max === null || band.alpha_max === undefined ? '+' : '–' + fmt(band.alpha_max, 2)))
+                    : '默认档';
+                const alphaText = (r.alpha === null || r.alpha === undefined) ? 'α —' : ('α ' + fmt(r.alpha, 2));
+                if (bandEl) {
+                    bandEl.textContent = bandText + ' · ' + alphaText
+                        + (r.confidence ? ' · ' + r.confidence : '')
+                        + (r.hold_only ? ' · hold_only' : '')
+                        + (r.alpha_stale ? ' · α过期' : '');
+                    bandEl.title = bandText + ' · ' + alphaText
+                        + (r.alpha_label ? ' ' + r.alpha_label : '')
+                        + (r.confidence ? ' · ' + r.confidence : '')
+                        + (r.hold_only ? ' · 本轮不新增' : '');
+                }
+                if (metaEl) {
+                    const metaParts = [];
+                    if (r.rule_status) metaParts.push('规则状态 ' + r.rule_status);
+                    if (r.rule_next_check_at) metaParts.push('下次检查 ' + String(r.rule_next_check_at).slice(5, 16).replace('T', ' '));
+                    if (m && m.stale) metaParts.push('数据过期');
+                    metaEl.textContent = metaParts.join(' · ');
+                }
+                const lines = r.lines || [];
+                const allOk = r.all_ok !== false;
+                const anyWarn = lines.some(function (line) {
+                    return rcAlphaLevel(line.ok, Number(line.progress_pct || 0), line.direction) !== 'ok';
+                });
+                if (badge) {
+                    if (!allOk) {
+                        badge.textContent = '红线越线';
+                        badge.className = 'rc-alpha-badge rc-alpha-danger';
+                    } else if (anyWarn) {
+                        badge.textContent = '红线内 · 缓冲薄';
+                        badge.className = 'rc-alpha-badge rc-alpha-warn';
+                    } else {
+                        badge.textContent = '红线内';
+                        badge.className = 'rc-alpha-badge rc-alpha-ok';
+                    }
+                }
+                linesEl.innerHTML = lines.map(function (line) {
+                    const progress = Number(line.progress_pct || 0);
+                    const lvl = rcAlphaLevel(line.ok, progress, line.direction);
+                    const width = Math.max(0, Math.min(100, progress));
+                    const tip = (line.sub || '')
+                        + (line.threshold_pct !== null && line.threshold_pct !== undefined
+                            ? ' · 红线 ' + fmt(line.threshold_pct, 0) + '%' : '');
+                    return '<div class="rc-alpha-item" data-key="' + esc(line.key || '') + '" title="' + esc(tip) + '">'
+                        + '<div class="rc-alpha-cur-row"><span class="rc-alpha-label">' + esc(line.label || '') + '</span>'
+                        + '<span class="rc-alpha-cur rc-alpha-cur-' + lvl + '">' + fmt(line.current_pct, 2) + '%</span>'
+                        + '<span class="rc-alpha-thr">' + esc(line.threshold_text || '') + '</span></div>'
+                        + '<div class="rc-alpha-track"><div class="rc-alpha-fill is-' + lvl + '" style="width:' + width.toFixed(1) + '%"></div></div>'
+                        + '</div>';
+                }).join('');
+                if (cardEl || noteEl) {
+                    const met = r.metrics || {};
+                    let note = '实时口径：保证金监控（60s 刷新，E=' + price(met.equity)
+                        + ' = B ' + price(met.spot_value) + ' + S ' + price(met.stable_net) + ' + U ' + signed(met.unrealized_pnl, 0) + '）';
+                    if (r.absolute_max_net_ratio !== null && r.absolute_max_net_ratio !== undefined) {
+                        note += '；绝对上限 N/E≤' + fmt(r.absolute_max_net_ratio * 100, 0) + '%';
+                    }
+                    if (r.stress_60_min_equity_ratio !== null && r.stress_60_min_equity_ratio !== undefined) {
+                        note += '，当前档 -60% 压力下限 ' + fmt(r.stress_60_min_equity_ratio * 100, 0) + '%';
+                    }
+                    note += '；阈值 alpha_rule_v2.json';
+                    if (r.alpha_updated_at) note += '；α 评估 ' + String(r.alpha_updated_at).slice(5, 16).replace('T', ' ') + 'Z';
+                    note += '；只读展示，不自动调仓。';
+                    if (cardEl) cardEl.title = note;
+                    if (noteEl) noteEl.textContent = note;
+                }
+            }
             function renderRiskOverview(m) {
                 const statusEl = document.getElementById('rc-status');
                 const ageEl = document.getElementById('rc-age');
                 if (!m || !m.available) {
                     if (statusEl) { statusEl.textContent = '无数据'; statusEl.className = 'rc-status rc-na'; }
                     if (ageEl) ageEl.textContent = '数据文件缺失/损坏';
-                    ['rc-equity', 'rc-drawdown', 'rc-margin', 'rc-liq', 'rc-net-beta', 'rc-score'].forEach(function (id) {
+                    ['rc-equity', 'rc-drawdown', 'rc-liq', 'rc-net-beta', 'rc-score'].forEach(function (id) {
                         rcSetValue(id, '—');
                     });
                     setText('rc-top-risk', '—');
                     const heroChips = document.getElementById('rc-hero-chips');
                     if (heroChips) heroChips.innerHTML = '';
                     renderRcAssetChart({});
+                    renderAlphaRedline(null);
                     const reasonsEl = document.getElementById('rc-reasons');
                     if (reasonsEl) reasonsEl.innerHTML = '<span class="rc-chip">无数据</span>';
                     const adviceEl = document.getElementById('rc-advice');
@@ -3412,6 +3595,7 @@
                 renderRcExposure(m);
                 renderRcStress(m);
                 renderRcAssetChart(m);
+                renderAlphaRedline(m);
 
                 rcSetValue('rc-equity', price(m.equity));
                 setText('rc-equity-sub', '可用 ' + price(m.available_balance));
@@ -3422,13 +3606,6 @@
                             : (ddLevel === 'watch' ? 'rc-value-warn' : 'rc-value-ok'))
                         : '');
                 setText('rc-drawdown-sub', '回撤预警 ' + ddLabel + ' · 峰值 ' + price(dd.equity_peak));
-                rcSetValue('rc-margin', rcHasValue(m.margin_ratio_pct)
-                    ? fmt(m.margin_ratio_pct, 2) + '%' : '—',
-                    rcHasValue(m.margin_ratio_pct)
-                        ? (m.margin_ratio_pct >= 3 ? 'rc-value-danger'
-                            : (m.margin_ratio_pct >= 1.5 ? 'rc-value-warn' : ''))
-                        : '');
-                setText('rc-margin-sub', '维持 ' + price(m.maintenance_margin));
                 rcSetValue('rc-liq', rcHasValue(m.liquidation_distance_pct)
                     ? fmt(m.liquidation_distance_pct, 1) + '%' : '—',
                     rcHasValue(m.liquidation_distance_pct)
