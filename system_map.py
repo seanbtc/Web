@@ -76,8 +76,8 @@ LAYERS = [
         'title': '③ 计算面 · Mac research/',
         'subtitle': '统一参数优选 + 因子/链上研究（旧流水线已删除）',
         'nodes': [
-            {'id': 'catalog', 'name': '数据清单 catalog', 'status': 'research', 'module': 'KlinesData/catalog.py',
-             'desc': 'K 线文件清单 + sha256 / rows / 首末时间', 'caps': ['BTC/ETH 4h', '研究数据规范库']},
+            {'id': 'catalog', 'name': '数据清单 catalog', 'status': 'research',
+             'desc': 'K 线文件清单 + sha256 / rows / 首末时间（本地 KlinesData/catalog.py）', 'caps': ['BTC/ETH 4h', '研究数据规范库']},
             {'id': 'param_optimizer', 'name': '统一参数优选', 'status': 'research',
              'module': 'BStrategy/optimization/param_optimizer.py',
              'desc': '唯一优选流程：单窗口 7 年门槛 + 冠军种子 + 全参数坐标上升（1×，无杠杆）',
